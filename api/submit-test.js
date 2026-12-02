@@ -1,202 +1,155 @@
 
-import { initializeApp, cert, getApps } from "firebase-admin/app";
+/* =========================================================
+   CYBER NEXIS — VALIDAÇÃO OFICIAL DAS AVALIAÇÕES
+   Arquivo: api/submit-test.js
+
+   - N0/N1: correção oficial no servidor
+   - N2: registro para revisão humana
+   - Perfil: classificação de interesses no servidor
+   - Histórico oficial no Firestore
+   - Tentativas de uso único
+========================================================= */
+
+import {
+    initializeApp,
+    cert,
+    getApps
+} from "firebase-admin/app";
+
 import { getAuth } from "firebase-admin/auth";
+
 import {
     getFirestore,
     FieldValue
 } from "firebase-admin/firestore";
 
-// =====================================================
-// CYBER NEXIS — VALIDAÇÃO SEGURA DOS TESTES
-// Endpoint: /api/submit-test
-//
-// Responsabilidades:
-// - Verificar autenticação Firebase
-// - Exigir tentativa iniciada pelo servidor
-// - Validar respostas
-// - Calcular resultado exclusivamente no servidor
-// - Controlar cooldown
-// - Registrar histórico oficial
-// - Consumir a tentativa ativa
-// - Proteger a progressão N0 → N1
-// =====================================================
-
-
-// =====================================================
-// CONFIGURAÇÃO
-// =====================================================
 
 const CONFIG = {
     passingScore: 70,
-    cooldownMinutes: 10,
 
-    get cooldownMilliseconds() {
-        return this.cooldownMinutes * 60 * 1000;
-    }
+    levels: [
+        "iniciante",
+        "intermediario",
+        "conduta",
+        "perfil"
+    ]
 };
 
 
-// =====================================================
-// FIREBASE ADMIN
-// =====================================================
+/* =====================================================
+   GABARITOS OFICIAIS
+   Nunca mover para js/tests.js
+===================================================== */
+
+const answerKeys = {
+    iniciante: [
+        1, 2, 3, 1, 2, 3, 0, 2
+    ],
+
+    intermediario: [
+        1, 2, 3, 1, 2, 0, 0, 3, 1, 2
+    ]
+};
+
+
+/* =====================================================
+   PERFIL — MAPEAMENTO SERVIDOR
+===================================================== */
+
+const profileTypes = [
+    "analista",
+    "executor",
+    "colaborador",
+    "especialista"
+];
+
+
+/* =====================================================
+   FIREBASE ADMIN
+===================================================== */
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
-
 const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
 
-const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(
-    /\\n/g,
-    "\n"
-);
+const privateKey = process.env.FIREBASE_PRIVATE_KEY
+    ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")
+    : null;
 
-if (!getApps().length) {
-    if (!projectId || !clientEmail || !privateKey) {
-        throw new Error(
-            "Credenciais do Firebase não configuradas."
-        );
-    }
+if (!projectId || !clientEmail || !privateKey) {
+    console.error("Firebase Admin não está configurado.");
+}
 
-    initializeApp({
+const firebaseApp = getApps().length
+    ? getApps()[0]
+    : initializeApp({
         credential: cert({
             projectId,
             clientEmail,
             privateKey
         })
     });
+
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+
+
+/* =====================================================
+   HELPERS
+===================================================== */
+
+function sendError(res, status, message, extra = {}) {
+    return res.status(status).json({
+        success: false,
+        message,
+        ...extra
+    });
 }
 
+function validLevel(level) {
+    return CONFIG.levels.includes(level);
+}
 
-// =====================================================
-// SERVIÇOS
-// =====================================================
-
-const auth = getAuth();
-const db = getFirestore();
-
-
-// =====================================================
-// GABARITOS OFICIAIS — SOMENTE NO SERVIDOR
-// =====================================================
-
-const answerKeys = {
-    iniciante: [
-        1, 1, 2, 0, 0, 0, 1, 1
-    ],
-
-    intermediario: [
-        0, 0, 1, 1, 0, 2, 0, 0, 0, 2
-    ]
-};
-
-
-// =====================================================
-// UTILITÁRIOS
-// =====================================================
-
-function isValidLevel(level) {
+function validAttemptId(id) {
     return (
-        typeof level === "string" &&
-        Object.prototype.hasOwnProperty.call(
-            answerKeys,
-            level
-        )
+        typeof id === "string" &&
+        /^[a-f0-9]{20}$/i.test(id)
     );
 }
 
-
-function isValidAttemptId(attemptId) {
-    return (
-        typeof attemptId === "string" &&
-        /^[A-Za-z0-9]{20}$/.test(attemptId)
-    );
-}
-
-
-function isValidAnswers(answers, correctAnswers) {
-    if (!Array.isArray(answers)) {
+function validAnswers(answers, length, allowNull = false) {
+    if (!Array.isArray(answers) || answers.length !== length) {
         return false;
     }
 
-    if (answers.length !== correctAnswers.length) {
-        return false;
-    }
+    return answers.every((answer) => {
+        if (allowNull && answer === null) return true;
 
-    return answers.every(
-        (answer) =>
+        return (
             Number.isInteger(answer) &&
             answer >= 0 &&
             answer <= 3
-    );
+        );
+    });
 }
 
-
-function calculateScore(answers, correctAnswers) {
+function scoreAnswers(answers, key) {
     let score = 0;
 
-    correctAnswers.forEach((correctAnswer, index) => {
-        if (answers[index] === correctAnswer) {
-            score++;
-        }
+    key.forEach((correct, index) => {
+        if (answers[index] === correct) score++;
     });
 
-    const total = correctAnswers.length;
-
     const percentage = Math.round(
-        (score / total) * 100
+        (score / key.length) * 100
     );
 
     return {
         score,
-        total,
+        total: key.length,
         percentage,
         passed: percentage >= CONFIG.passingScore
     };
 }
-
-
-function calculateRemainingCooldown(lastAttemptTimestamp) {
-    if (
-        !lastAttemptTimestamp ||
-        typeof lastAttemptTimestamp.toMillis !== "function"
-    ) {
-        return {
-            active: false,
-            remainingMilliseconds: 0,
-            remainingSeconds: 0,
-            remainingMinutes: 0
-        };
-    }
-
-    const nextAllowedAttempt =
-        lastAttemptTimestamp.toMillis() +
-        CONFIG.cooldownMilliseconds;
-
-    const remainingMilliseconds =
-        nextAllowedAttempt - Date.now();
-
-    if (remainingMilliseconds <= 0) {
-        return {
-            active: false,
-            remainingMilliseconds: 0,
-            remainingSeconds: 0,
-            remainingMinutes: 0
-        };
-    }
-
-    const remainingSeconds = Math.ceil(
-        remainingMilliseconds / 1000
-    );
-
-    return {
-        active: true,
-        remainingMilliseconds,
-        remainingSeconds,
-        remainingMinutes: Math.ceil(
-            remainingSeconds / 60
-        )
-    };
-}
-
 
 function createError(code, message) {
     const error = new Error(message);
@@ -204,564 +157,604 @@ function createError(code, message) {
     return error;
 }
 
+function getPrerequisite(level) {
+    if (level === "intermediario") return "iniciante";
+    if (level === "conduta") return "intermediario";
+    if (level === "perfil") return "conduta";
 
-// =====================================================
-// HANDLER
-// =====================================================
+    return null;
+}
+
+function gatePassed(level, prerequisiteData) {
+    if (level === "intermediario") {
+        return prerequisiteData?.passed === true;
+    }
+
+    if (level === "conduta") {
+        return prerequisiteData?.passed === true;
+    }
+
+    if (level === "perfil") {
+        return (
+            prerequisiteData?.completed === true &&
+            prerequisiteData?.reviewStatus === "approved" &&
+            prerequisiteData?.passed === true
+        );
+    }
+
+    return true;
+}
+
+function calculateProfile(answers) {
+    const counts = {
+        analista: 0,
+        executor: 0,
+        colaborador: 0,
+        especialista: 0
+    };
+
+    answers.forEach((answer) => {
+        const type = profileTypes[answer];
+
+        if (type) counts[type]++;
+    });
+
+    // Ordem fixa para desempate.
+    const priority = [
+        "analista",
+        "executor",
+        "colaborador",
+        "especialista"
+    ];
+
+    let selected = priority[0];
+
+    priority.forEach((type) => {
+        if (counts[type] > counts[selected]) {
+            selected = type;
+        }
+    });
+
+    return {
+        profile: selected,
+        counts
+    };
+}
+
+
+/* =====================================================
+   HANDLER
+===================================================== */
 
 export default async function handler(req, res) {
-    res.setHeader(
-        "Cache-Control",
-        "no-store, no-cache, must-revalidate"
-    );
+    res.setHeader("Cache-Control", "no-store");
 
     if (req.method !== "POST") {
-        return res.status(405).json({
-            success: false,
-            error: "Método não permitido."
-        });
+        res.setHeader("Allow", "POST");
+
+        return sendError(
+            res,
+            405,
+            "Método não permitido."
+        );
     }
 
     try {
-
-        // =============================================
-        // 1. AUTENTICAÇÃO FIREBASE
-        // =============================================
+        // ---------------------------------------------
+        // 1. AUTENTICAÇÃO
+        // ---------------------------------------------
 
         const authorization =
             req.headers.authorization || "";
 
         if (!authorization.startsWith("Bearer ")) {
-            return res.status(401).json({
-                success: false,
-                error: "Autenticação necessária."
-            });
+            return sendError(
+                res,
+                401,
+                "Autenticação necessária."
+            );
         }
 
-        const token = authorization.slice(7);
+        let decodedToken;
 
-        const decodedToken = await auth.verifyIdToken(
-            token,
-            true
-        );
+        try {
+            decodedToken = await auth.verifyIdToken(
+                authorization.slice(7),
+                true
+            );
+        } catch (error) {
+            return sendError(
+                res,
+                401,
+                "Sessão inválida ou expirada."
+            );
+        }
 
         const uid = decodedToken.uid;
 
-
-        // =============================================
-        // 2. VALIDAR DADOS RECEBIDOS
-        // =============================================
+        // ---------------------------------------------
+        // 2. VALIDAR REQUISIÇÃO
+        // ---------------------------------------------
 
         const {
             level,
             answers,
-            attemptId
+            attemptId,
+            timedOut = false
         } = req.body || {};
 
-        if (!isValidLevel(level)) {
-            return res.status(400).json({
-                success: false,
-                error: "Nível de teste inválido."
-            });
+        if (!validLevel(level)) {
+            return sendError(
+                res,
+                400,
+                "Etapa inválida."
+            );
         }
 
-        if (!isValidAttemptId(attemptId)) {
-            return res.status(400).json({
-                success: false,
-                error: "Identificador de tentativa inválido."
-            });
+        if (!validAttemptId(attemptId)) {
+            return sendError(
+                res,
+                400,
+                "Identificador de tentativa inválido."
+            );
         }
 
-        const correctAnswers = answerKeys[level];
-
-        if (!isValidAnswers(answers, correctAnswers)) {
-            return res.status(400).json({
-                success: false,
-                error: "Respostas inválidas."
-            });
+        if (typeof timedOut !== "boolean") {
+            return sendError(
+                res,
+                400,
+                "Estado do cronômetro inválido."
+            );
         }
 
+        let expectedLength;
 
-        // =============================================
-        // 3. REFERÊNCIAS FIRESTORE
-        // =============================================
+        if (level === "iniciante") {
+            expectedLength = answerKeys.iniciante.length;
+        } else if (level === "intermediario") {
+            expectedLength = answerKeys.intermediario.length;
+        } else if (level === "conduta") {
+            expectedLength = 10;
+        } else {
+            expectedLength = 5;
+        }
+
+        const allowNull =
+            (level === "iniciante" || level === "intermediario") &&
+            timedOut;
+
+        if (!validAnswers(answers, expectedLength, allowNull)) {
+            return sendError(
+                res,
+                400,
+                "Respostas inválidas ou incompletas."
+            );
+        }
+
+        if (
+            (level === "conduta" || level === "perfil") &&
+            answers.some((answer) => answer === null)
+        ) {
+            return sendError(
+                res,
+                400,
+                "Responda todas as questões desta etapa."
+            );
+        }
+
+        if (
+            (level === "iniciante" || level === "intermediario") &&
+            !timedOut &&
+            answers.some((answer) => answer === null)
+        ) {
+            return sendError(
+                res,
+                400,
+                "Responda todas as questões antes de enviar."
+            );
+        }
+
+        // ---------------------------------------------
+        // 3. REFERÊNCIAS
+        // ---------------------------------------------
 
         const userRef = db.collection("users").doc(uid);
+        const resultsCollection = userRef.collection("testResults");
 
-        const resultsRef = userRef.collection("testResults");
+        const currentResultRef = resultsCollection.doc(level);
 
-        const currentResultRef = resultsRef.doc(level);
-
-        // Tentativa criada pelo start-test.js.
-        const testAttemptRef = userRef
+        const attemptRef = userRef
             .collection("testAttempts")
             .doc(attemptId);
 
-        // Controle da tentativa ativa por nível.
         const activeRef = userRef
             .collection("activeTestAttempts")
             .doc(level);
 
-        // Histórico oficial desta tentativa.
         const historyRef = currentResultRef
             .collection("attempts")
             .doc();
 
+        const prerequisite = getPrerequisite(level);
 
-        // =============================================
-        // 4. CALCULAR RESULTADO NO SERVIDOR
-        // =============================================
+        const prerequisiteRef = prerequisite
+            ? resultsCollection.doc(prerequisite)
+            : null;
 
-        const result = calculateScore(
-            answers,
-            correctAnswers
-        );
+        // ---------------------------------------------
+        // 4. RESULTADO INICIAL
+        // ---------------------------------------------
 
+        let calculated = null;
 
-        // =============================================
-        // 5. TRANSAÇÃO ATÔMICA
-        //
-        // Todas as leituras são realizadas antes
-        // de qualquer escrita.
-        // =============================================
+        if (level === "iniciante" || level === "intermediario") {
+            calculated = scoreAnswers(
+                answers,
+                answerKeys[level]
+            );
+        }
 
-        let transactionResult;
+        const profileResult = level === "perfil"
+            ? calculateProfile(answers)
+            : null;
+
+        // ---------------------------------------------
+        // 5. TRANSAÇÃO
+        // ---------------------------------------------
+
+        let finalResult;
 
         await db.runTransaction(async (transaction) => {
+            // Leituras
+            const activeSnap = await transaction.get(activeRef);
+            const attemptSnap = await transaction.get(attemptRef);
+            const resultSnap = await transaction.get(currentResultRef);
 
-            // -----------------------------------------
-            // 5.1 LER DOCUMENTOS
-            // -----------------------------------------
+            let prerequisiteSnap = null;
 
-            const activeDoc = await transaction.get(
-                activeRef
-            );
-
-            const testAttemptDoc = await transaction.get(
-                testAttemptRef
-            );
-
-            const currentDoc = await transaction.get(
-                currentResultRef
-            );
-
-            let beginnerDoc = null;
-
-            if (level === "intermediario") {
-                const beginnerRef = resultsRef.doc(
-                    "iniciante"
-                );
-
-                beginnerDoc = await transaction.get(
-                    beginnerRef
+            if (prerequisiteRef) {
+                prerequisiteSnap = await transaction.get(
+                    prerequisiteRef
                 );
             }
 
+            const activeData = activeSnap.exists
+                ? activeSnap.data()
+                : null;
+
+            const attemptData = attemptSnap.exists
+                ? attemptSnap.data()
+                : null;
+
+            const currentData = resultSnap.exists
+                ? resultSnap.data()
+                : null;
 
             // -----------------------------------------
-            // 5.2 VALIDAR TENTATIVA ATIVA
+            // Validar tentativa
             // -----------------------------------------
 
-            if (!activeDoc.exists) {
-                throw createError(
-                    "attempt-not-active",
-                    "Não existe uma tentativa ativa."
-                );
-            }
-
-            const activeData = activeDoc.data();
-
-            if (
-                activeData?.attemptId !== attemptId ||
-                activeData?.uid !== uid ||
-                activeData?.level !== level
-            ) {
-                throw createError(
-                    "attempt-not-active",
-                    "Esta não é a tentativa ativa."
-                );
-            }
-
-
-            // -----------------------------------------
-            // 5.3 VALIDAR DOCUMENTO DA TENTATIVA
-            // -----------------------------------------
-
-            if (!testAttemptDoc.exists) {
+            if (!attemptSnap.exists) {
                 throw createError(
                     "attempt-not-found",
                     "Tentativa não encontrada."
                 );
             }
 
-            const attemptData = testAttemptDoc.data();
-
             if (
-                attemptData?.uid !== uid ||
-                attemptData?.level !== level
+                !activeSnap.exists ||
+                activeData?.attemptId !== attemptId ||
+                activeData?.uid !== uid ||
+                activeData?.level !== level
             ) {
                 throw createError(
                     "attempt-not-active",
-                    "Tentativa não pertence a esta sessão."
+                    "Esta tentativa não está ativa."
                 );
             }
 
-            if (attemptData?.status !== "pending") {
+            if (
+                attemptData.uid !== uid ||
+                attemptData.level !== level
+            ) {
+                throw createError(
+                    "attempt-owner-invalid",
+                    "Tentativa inválida."
+                );
+            }
+
+            if (attemptData.status !== "pending") {
                 throw createError(
                     "attempt-already-used",
                     "Esta tentativa já foi utilizada."
                 );
             }
 
-
-            // -----------------------------------------
-            // 5.4 VALIDAR EXPIRAÇÃO
-            // -----------------------------------------
-
-            const expiresAt = attemptData?.expiresAt;
-
             if (
-                !expiresAt ||
-                typeof expiresAt.toMillis !== "function" ||
-                expiresAt.toMillis() <= Date.now()
+                !attemptData.expiresAt?.toMillis ||
+                attemptData.expiresAt.toMillis() <= Date.now()
             ) {
                 throw createError(
                     "attempt-expired",
-                    "Esta tentativa expirou. Inicie um novo teste."
+                    "A tentativa expirou."
                 );
             }
 
-
             // -----------------------------------------
-            // 5.5 PROGRESSÃO N0 → N1
-            // -----------------------------------------
-
-            if (level === "intermediario") {
-
-                if (
-                    !beginnerDoc?.exists ||
-                    beginnerDoc.data()?.passed !== true
-                ) {
-                    throw createError(
-                        "progression-required",
-                        "É necessário ser aprovado oficialmente no N0 antes de realizar o N1."
-                    );
-                }
-
-            }
-
-
-            // -----------------------------------------
-            // 5.6 VERIFICAR COOLDOWN
+            // Progressão oficial
             // -----------------------------------------
 
-            const currentData = currentDoc.exists
-                ? currentDoc.data()
+            const prerequisiteData = prerequisiteSnap?.exists
+                ? prerequisiteSnap.data()
                 : null;
 
-            if (currentData?.lastAttemptAt) {
+            if (
+                level !== "iniciante" &&
+                !gatePassed(level, prerequisiteData)
+            ) {
+                throw createError(
+                    "progression-required",
+                    "Os requisitos da etapa anterior não foram cumpridos."
+                );
+            }
 
-                const cooldown =
-                    calculateRemainingCooldown(
-                        currentData.lastAttemptAt
-                    );
+            // -----------------------------------------
+            // Cooldown
+            // -----------------------------------------
 
-                if (cooldown.active) {
-                    const error = createError(
+            if (currentData?.lastAttemptAt?.toMillis) {
+                const cooldownEnd =
+                    currentData.lastAttemptAt.toMillis() +
+                    10 * 60 * 1000;
+
+                if (cooldownEnd > Date.now()) {
+                    throw createError(
                         "cooldown-active",
-                        "Aguarde antes de realizar uma nova tentativa."
+                        "Aguarde antes de tentar novamente."
                     );
-
-                    error.cooldown = cooldown;
-
-                    throw error;
                 }
             }
 
-
             // -----------------------------------------
-            // 5.7 NÚMERO DA TENTATIVA
-            // -----------------------------------------
-
-            const previousAttempts = Number.isInteger(
-                currentData?.attemptCount
-            )
-                ? currentData.attemptCount
-                : 0;
-
-            const attemptNumber = previousAttempts + 1;
-
-
-            // -----------------------------------------
-            // 5.8 PRESERVAR APROVAÇÃO E MELHOR NOTA
+            // Número da tentativa
             // -----------------------------------------
 
-            const wasPreviouslyPassed =
-                currentData?.passed === true;
-
-            const officiallyPassed =
-                wasPreviouslyPassed || result.passed;
-
-            const previousBestPercentage =
-                Number.isFinite(currentData?.bestPercentage)
-                    ? currentData.bestPercentage
-                    : 0;
-
-            const bestPercentage = Math.max(
-                previousBestPercentage,
-                result.percentage
-            );
-
-            const previousBestScore =
-                Number.isFinite(currentData?.bestScore)
-                    ? currentData.bestScore
-                    : 0;
-
-            const bestScore = Math.max(
-                previousBestScore,
-                result.score
-            );
-
+            const attemptNumber =
+                (Number(currentData?.attemptCount) || 0) + 1;
 
             // -----------------------------------------
-            // 5.9 REGISTRAR HISTÓRICO
+            // N0 / N1 — CORREÇÃO OFICIAL
             // -----------------------------------------
 
-            transaction.set(historyRef, {
-                uid,
-                level,
-                attemptNumber,
+            if (
+                level === "iniciante" ||
+                level === "intermediario"
+            ) {
+                const previousPassed =
+                    currentData?.passed === true;
 
-                score: result.score,
-                total: result.total,
-                percentage: result.percentage,
-                passed: result.passed,
+                const officiallyPassed =
+                    previousPassed || calculated.passed;
 
-                official: true,
+                const bestScore = Math.max(
+                    Number(currentData?.bestScore) || 0,
+                    calculated.score
+                );
 
-                createdAt: FieldValue.serverTimestamp()
-            });
+                const bestPercentage = Math.max(
+                    Number(currentData?.bestPercentage) || 0,
+                    calculated.percentage
+                );
 
-
-            // -----------------------------------------
-            // 5.10 ATUALIZAR RESUMO DO NÍVEL
-            // -----------------------------------------
-
-            transaction.set(
-                currentResultRef,
-                {
+                transaction.set(historyRef, {
                     uid,
                     level,
+                    attemptNumber,
 
-                    passed: officiallyPassed,
-
-                    lastScore: result.score,
-                    lastTotal: result.total,
-                    lastPercentage: result.percentage,
-                    lastPassed: result.passed,
-
-                    bestScore,
-                    bestPercentage,
-
-                    // Corrigido: utiliza a variável declarada.
-                    attemptCount: attemptNumber,
-
-                    lastAttemptAt:
-                        FieldValue.serverTimestamp(),
-
-                    updatedAt:
-                        FieldValue.serverTimestamp(),
+                    score: calculated.score,
+                    total: calculated.total,
+                    percentage: calculated.percentage,
+                    passed: calculated.passed,
 
                     official: true,
+                    createdAt: FieldValue.serverTimestamp()
+                });
 
-                    ...(currentData
-                        ? {}
-                        : {
-                            createdAt:
-                                FieldValue.serverTimestamp()
-                        })
-                },
-                { merge: true }
-            );
+                transaction.set(
+                    currentResultRef,
+                    {
+                        uid,
+                        level,
 
+                        passed: officiallyPassed,
+
+                        lastScore: calculated.score,
+                        lastTotal: calculated.total,
+                        lastPercentage: calculated.percentage,
+                        lastPassed: calculated.passed,
+
+                        bestScore,
+                        bestPercentage,
+
+                        attemptCount: attemptNumber,
+
+                        lastAttemptAt:
+                            FieldValue.serverTimestamp(),
+
+                        updatedAt:
+                            FieldValue.serverTimestamp(),
+
+                        official: true
+                    },
+                    { merge: true }
+                );
+
+                finalResult = {
+                    level,
+                    score: calculated.score,
+                    total: calculated.total,
+                    percentage: calculated.percentage,
+                    attemptPassed: calculated.passed,
+                    passed: officiallyPassed,
+                    attemptNumber
+                };
+            }
 
             // -----------------------------------------
-            // 5.11 CONSUMIR TENTATIVA
+            // N2 — REGISTRO PARA REVISÃO HUMANA
             // -----------------------------------------
 
-            transaction.update(testAttemptRef, {
+            if (level === "conduta") {
+                transaction.set(historyRef, {
+                    uid,
+                    level,
+                    attemptNumber,
+
+                    completed: true,
+                    reviewStatus: "pending",
+
+                    // Respostas da avaliação situacional.
+                    // Restrinja leitura no Firestore.
+                    responses: answers,
+
+                    official: true,
+                    createdAt: FieldValue.serverTimestamp()
+                });
+
+                transaction.set(
+                    currentResultRef,
+                    {
+                        uid,
+                        level,
+
+                        completed: true,
+                        passed: false,
+                        reviewStatus: "pending",
+
+                        attemptCount: attemptNumber,
+
+                        lastAttemptAt:
+                            FieldValue.serverTimestamp(),
+
+                        updatedAt:
+                            FieldValue.serverTimestamp(),
+
+                        official: true
+                    },
+                    { merge: true }
+                );
+
+                finalResult = {
+                    level,
+                    completed: true,
+                    passed: false,
+                    reviewStatus: "pending",
+                    attemptNumber
+                };
+            }
+
+            // -----------------------------------------
+            // PERFIL — CLASSIFICAÇÃO NO SERVIDOR
+            // -----------------------------------------
+
+            if (level === "perfil") {
+                transaction.set(historyRef, {
+                    uid,
+                    level,
+                    attemptNumber,
+
+                    completed: true,
+                    profile: profileResult.profile,
+                    counts: profileResult.counts,
+
+                    official: true,
+                    createdAt: FieldValue.serverTimestamp()
+                });
+
+                transaction.set(
+                    currentResultRef,
+                    {
+                        uid,
+                        level,
+
+                        completed: true,
+                        passed: true,
+
+                        profile: profileResult.profile,
+                        counts: profileResult.counts,
+
+                        attemptCount: attemptNumber,
+
+                        lastAttemptAt:
+                            FieldValue.serverTimestamp(),
+
+                        updatedAt:
+                            FieldValue.serverTimestamp(),
+
+                        official: true
+                    },
+                    { merge: true }
+                );
+
+                finalResult = {
+                    level,
+                    completed: true,
+                    passed: true,
+                    profile: profileResult.profile,
+                    counts: profileResult.counts,
+                    attemptNumber
+                };
+            }
+
+            // -----------------------------------------
+            // CONSUMIR A TENTATIVA
+            // -----------------------------------------
+
+            transaction.update(attemptRef, {
                 status: "submitted",
-
-                submittedAt:
-                    FieldValue.serverTimestamp(),
-
+                submittedAt: FieldValue.serverTimestamp(),
                 resultAttemptId: historyRef.id
             });
 
-            // Remove o controle ativo.
-            // Uma tentativa já enviada não pode ser reutilizada.
             transaction.delete(activeRef);
-
-
-            // -----------------------------------------
-            // 5.12 RESULTADO DA TRANSAÇÃO
-            // -----------------------------------------
-
-            transactionResult = {
-                attemptId: historyRef.id,
-                attemptNumber,
-
-                score: result.score,
-                total: result.total,
-                percentage: result.percentage,
-
-                attemptPassed: result.passed,
-                passed: officiallyPassed
-            };
-
         });
 
-
-        // =============================================
-        // 6. RESPOSTA AO NAVEGADOR
-        // =============================================
+        // ---------------------------------------------
+        // 6. RESPOSTA
+        // ---------------------------------------------
 
         return res.status(200).json({
             success: true,
-
-            level,
-
-            attemptId:
-                transactionResult.attemptId,
-
-            attemptNumber:
-                transactionResult.attemptNumber,
-
-            score:
-                transactionResult.score,
-
-            total:
-                transactionResult.total,
-
-            percentage:
-                transactionResult.percentage,
-
-            attemptPassed:
-                transactionResult.attemptPassed,
-
-            passed:
-                transactionResult.passed,
-
-            cooldownMinutes:
-                CONFIG.cooldownMinutes
+            ...finalResult
         });
-
 
     } catch (error) {
-
-        // =============================================
-        // 7. COOLDOWN
-        // =============================================
-
-        if (error?.code === "cooldown-active") {
-
-            const cooldown = error.cooldown;
-
-            return res.status(429).json({
-                success: false,
-
-                error:
-                    `Aguarde ${cooldown.remainingMinutes} minuto(s) antes de realizar uma nova tentativa.`,
-
-                cooldown: {
-                    active: true,
-                    remainingSeconds:
-                        cooldown.remainingSeconds,
-                    remainingMinutes:
-                        cooldown.remainingMinutes
-                }
-            });
-        }
-
-
-        // =============================================
-        // 8. ERROS DE TENTATIVA
-        // =============================================
-
-        const attemptErrors = {
-            "attempt-not-active": {
-                status: 409,
-                message:
-                    "Esta tentativa não está ativa. Inicie o teste novamente."
-            },
-
-            "attempt-not-found": {
-                status: 404,
-                message:
-                    "Tentativa não encontrada. Inicie o teste novamente."
-            },
-
-            "attempt-already-used": {
-                status: 409,
-                message:
-                    "Esta tentativa já foi utilizada."
-            },
-
-            "attempt-expired": {
-                status: 410,
-                message:
-                    "Sua tentativa expirou. Inicie um novo teste."
-            },
-
-            "progression-required": {
-                status: 403,
-                message:
-                    "É necessário concluir e passar no N0 antes de realizar o N1."
-            }
+        const knownErrors = {
+            "attempt-not-found": 404,
+            "attempt-not-active": 409,
+            "attempt-already-used": 409,
+            "attempt-owner-invalid": 403,
+            "attempt-expired": 410,
+            "progression-required": 403,
+            "cooldown-active": 429
         };
 
-        const knownError = attemptErrors[error?.code];
+        const status = knownErrors[error?.code];
 
-        if (knownError) {
-            return res.status(knownError.status).json({
-                success: false,
-                error: knownError.message
-            });
+        if (status) {
+            return sendError(
+                res,
+                status,
+                error.message
+            );
         }
 
+        console.error("Erro em /api/submit-test:", error);
 
-        // =============================================
-        // 9. ERROS DE AUTENTICAÇÃO
-        // =============================================
-
-        if (
-            error?.code === "auth/id-token-expired" ||
-            error?.code === "auth/id-token-revoked" ||
-            error?.code === "auth/argument-error" ||
-            error?.code === "auth/invalid-id-token"
-        ) {
-            return res.status(401).json({
-                success: false,
-                error:
-                    "Sessão inválida. Entre novamente."
-            });
-        }
-
-
-        // =============================================
-        // 10. ERRO INTERNO
-        // =============================================
-
-        console.error(
-            "Erro na validação do teste:",
-            error
+        return sendError(
+            res,
+            500,
+            "Não foi possível validar a avaliação."
         );
-
-        return res.status(500).json({
-            success: false,
-            error:
-                "Não foi possível validar o teste."
-        });
-
     }
 }
