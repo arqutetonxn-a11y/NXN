@@ -2,15 +2,6 @@
 /* =========================================================
    CYBER NEXIS — INÍCIO SEGURO DAS AVALIAÇÕES
    Arquivo: api/start-test.js
-
-   N0: início livre
-   N1: exige N0 aprovado
-   N2: exige N1 aprovado
-   Perfil: exige N2 aprovado por revisão humana
-
-   Tentativa:
-   - Validade: 30 minutos
-   - Cooldown: 10 minutos
 ========================================================= */
 
 import { randomBytes } from "node:crypto";
@@ -84,7 +75,7 @@ function sendError(res, status, message, extra = {}) {
     });
 }
 
-function getBearerToken(req) {
+function getToken(req) {
     const header = req.headers.authorization || "";
 
     if (!header.startsWith("Bearer ")) return null;
@@ -100,28 +91,37 @@ function createAttemptId() {
     return randomBytes(10).toString("hex");
 }
 
-function getPrerequisite(level) {
-    if (level === "intermediario") return "iniciante";
-    if (level === "conduta") return "intermediario";
-    if (level === "perfil") return "conduta";
-
-    return null;
-}
-
-function hasPrerequisite(level, data) {
+function requiredLevels(level) {
     if (level === "intermediario") {
-        return data.iniciante?.passed === true;
+        return ["iniciante"];
     }
 
     if (level === "conduta") {
-        return data.intermediario?.passed === true;
+        return ["intermediario"];
+    }
+
+    if (level === "perfil") {
+        return ["intermediario", "conduta"];
+    }
+
+    return [];
+}
+
+function checkProgress(level, progress) {
+    if (level === "intermediario") {
+        return progress.iniciante?.passed === true;
+    }
+
+    if (level === "conduta") {
+        return progress.intermediario?.passed === true;
     }
 
     if (level === "perfil") {
         return (
-            data.conduta?.completed === true &&
-            data.conduta?.reviewStatus === "approved" &&
-            data.conduta?.passed === true
+            progress.intermediario?.passed === true &&
+            progress.conduta?.completed === true &&
+            progress.conduta?.passed === true &&
+            progress.conduta?.reviewStatus === "approved"
         );
     }
 
@@ -130,10 +130,12 @@ function hasPrerequisite(level, data) {
 
 
 /* =====================================================
-   ENDPOINT
+   HANDLER
 ===================================================== */
 
 export default async function handler(req, res) {
+    res.setHeader("Cache-Control", "no-store");
+
     if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
 
@@ -153,7 +155,7 @@ export default async function handler(req, res) {
             );
         }
 
-        const token = getBearerToken(req);
+        const token = getToken(req);
 
         if (!token) {
             return sendError(
@@ -171,7 +173,7 @@ export default async function handler(req, res) {
             return sendError(
                 res,
                 401,
-                "Sessão inválida ou expirada. Entre novamente."
+                "Sessão inválida ou expirada."
             );
         }
 
@@ -188,20 +190,20 @@ export default async function handler(req, res) {
 
         const userRef = db.collection("users").doc(uid);
 
-        const resultsCollection = userRef.collection("testResults");
-        const attemptCollection = userRef.collection("testAttempts");
-        const activeCollection = userRef.collection("activeTestAttempts");
+        const resultsCollection =
+            userRef.collection("testResults");
+
+        const attemptsCollection =
+            userRef.collection("testAttempts");
+
+        const activeCollection =
+            userRef.collection("activeTestAttempts");
 
         const resultRef = resultsCollection.doc(level);
         const activeRef = activeCollection.doc(level);
 
-        const prerequisite = getPrerequisite(level);
-        const prerequisiteRef = prerequisite
-            ? resultsCollection.doc(prerequisite)
-            : null;
-
         const attemptId = createAttemptId();
-        const attemptRef = attemptCollection.doc(attemptId);
+        const attemptRef = attemptsCollection.doc(attemptId);
 
         const now = Date.now();
 
@@ -209,21 +211,34 @@ export default async function handler(req, res) {
             now + CONFIG.validityMinutes * 60 * 1000
         );
 
+        const prerequisites = requiredLevels(level);
+
         const outcome = await db.runTransaction(
             async (transaction) => {
+                // =====================================
+                // TODAS AS LEITURAS PRIMEIRO
+                // =====================================
+
                 const resultSnap = await transaction.get(resultRef);
                 const activeSnap = await transaction.get(activeRef);
 
-                let prerequisiteSnap = null;
+                const progress = {};
 
-                if (prerequisiteRef) {
-                    prerequisiteSnap = await transaction.get(
-                        prerequisiteRef
-                    );
+                for (const requiredLevel of prerequisites) {
+                    const requiredRef =
+                        resultsCollection.doc(requiredLevel);
+
+                    const requiredSnap =
+                        await transaction.get(requiredRef);
+
+                    progress[requiredLevel] =
+                        requiredSnap.exists
+                            ? requiredSnap.data()
+                            : null;
                 }
 
-                let activeAttemptSnap = null;
                 let activeAttemptRef = null;
+                let activeAttemptSnap = null;
 
                 const activeData = activeSnap.exists
                     ? activeSnap.data()
@@ -234,112 +249,62 @@ export default async function handler(req, res) {
                     typeof activeData.attemptId === "string" &&
                     /^[a-f0-9]{20}$/i.test(activeData.attemptId)
                 ) {
-                    activeAttemptRef = attemptCollection.doc(
-                        activeData.attemptId
-                    );
+                    activeAttemptRef =
+                        attemptsCollection.doc(activeData.attemptId);
 
-                    activeAttemptSnap = await transaction.get(
-                        activeAttemptRef
-                    );
+                    activeAttemptSnap =
+                        await transaction.get(activeAttemptRef);
                 }
 
-                // Recuperar tentativa ativa válida.
+                // =====================================
+                // VERIFICAR PROGRESSÃO
+                // =====================================
+
+                if (!checkProgress(level, progress)) {
+                    return {
+                        error: "PROGRESSION_REQUIRED"
+                    };
+                }
+
+                // =====================================
+                // RECUPERAR TENTATIVA ATIVA
+                // =====================================
+
                 if (
                     activeData &&
                     activeData.uid === uid &&
                     activeData.level === level &&
                     activeAttemptSnap?.exists
                 ) {
-                    const attemptData = activeAttemptSnap.data();
+                    const attemptData =
+                        activeAttemptSnap.data();
 
-                    const validPending =
+                    const pendingValid =
                         attemptData.uid === uid &&
                         attemptData.level === level &&
                         attemptData.status === "pending" &&
                         attemptData.expiresAt?.toMillis?.() > now;
 
-                    if (validPending) {
+                    if (pendingValid) {
                         return {
                             reused: true,
                             attemptId: activeData.attemptId,
                             expiresAt: attemptData.expiresAt
                         };
                     }
-
-                    if (attemptData.status === "pending") {
-                        transaction.update(activeAttemptRef, {
-                            status: "expired",
-                            expiredAt: FieldValue.serverTimestamp()
-                        });
-                    }
-
-                    transaction.delete(activeRef);
-                } else if (activeSnap.exists) {
-                    transaction.delete(activeRef);
                 }
 
-                // Verificar progressão oficial.
-                const prerequisiteData = prerequisiteSnap?.exists
-                    ? prerequisiteSnap.data()
-                    : null;
+                // =====================================
+                // COOLDOWN
+                // =====================================
 
-                const currentData = resultSnap.exists
+                const resultData = resultSnap.exists
                     ? resultSnap.data()
                     : null;
 
-                const progress = {
-                    iniciante: level === "iniciante"
-                        ? null
-                        : prerequisite === "iniciante"
-                            ? prerequisiteData
-                            : null,
-
-                    intermediario:
-                        level === "conduta" || level === "perfil"
-                            ? prerequisiteData
-                            : null,
-
-                    conduta:
-                        level === "perfil"
-                            ? prerequisiteData
-                            : null
-                };
-
-                if (level !== "iniciante") {
-                    const gate = {
-                        iniciante:
-                            level === "intermediario"
-                                ? prerequisiteData
-                                : null,
-
-                        intermediario:
-                            level === "conduta"
-                                ? prerequisiteData
-                                : level === "perfil"
-                                    ? await transaction.get(
-                                        resultsCollection.doc("intermediario")
-                                    ).then((snap) => snap.exists ? snap.data() : null)
-                                    : null,
-
-                        conduta:
-                            level === "perfil"
-                                ? prerequisiteData
-                                : null
-                    };
-
-                    if (!hasPrerequisite(level, gate)) {
-                        return {
-                            error: "PROGRESSION_REQUIRED"
-                        };
-                    }
-                }
-
-                // Cooldown da etapa.
-                const lastAttemptAt = currentData?.lastAttemptAt;
-
-                if (lastAttemptAt?.toMillis) {
+                if (resultData?.lastAttemptAt?.toMillis) {
                     const cooldownEnd =
-                        lastAttemptAt.toMillis() +
+                        resultData.lastAttemptAt.toMillis() +
                         CONFIG.cooldownMinutes * 60 * 1000;
 
                     if (cooldownEnd > now) {
@@ -351,7 +316,28 @@ export default async function handler(req, res) {
                     }
                 }
 
-                // Criar nova tentativa.
+                // =====================================
+                // LIMPAR REFERÊNCIA ATIVA ANTIGA
+                // =====================================
+
+                if (activeSnap.exists) {
+                    if (
+                        activeAttemptSnap?.exists &&
+                        activeAttemptSnap.data()?.status === "pending"
+                    ) {
+                        transaction.update(activeAttemptRef, {
+                            status: "expired",
+                            expiredAt: FieldValue.serverTimestamp()
+                        });
+                    }
+
+                    transaction.delete(activeRef);
+                }
+
+                // =====================================
+                // CRIAR NOVA TENTATIVA
+                // =====================================
+
                 transaction.set(attemptRef, {
                     uid,
                     level,
@@ -375,6 +361,10 @@ export default async function handler(req, res) {
                 };
             }
         );
+
+        // =====================================
+        // ERROS DE PROGRESSÃO
+        // =====================================
 
         if (outcome.error === "PROGRESSION_REQUIRED") {
             return sendError(
@@ -400,14 +390,22 @@ export default async function handler(req, res) {
 
         return res.status(outcome.reused ? 200 : 201).json({
             success: true,
+
             message: outcome.reused
                 ? "Tentativa ativa recuperada."
                 : "Avaliação iniciada.",
+
             level,
             attemptId: outcome.attemptId,
-            expiresAt: outcome.expiresAt.toDate().toISOString(),
-            validityMinutes: CONFIG.validityMinutes,
-            reused: outcome.reused
+
+            expiresAt:
+                outcome.expiresAt.toDate().toISOString(),
+
+            validityMinutes:
+                CONFIG.validityMinutes,
+
+            reused:
+                outcome.reused
         });
 
     } catch (error) {
