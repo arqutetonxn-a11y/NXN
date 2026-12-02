@@ -1,1239 +1,730 @@
 
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="description"
-        content="Teste suas habilidades em redes, Linux, segurança web, programação e fundamentos de cibersegurança na CYBER NEXIS."
-    >
-
+    <meta name="description" content="CYBER NEXIS Assessment Center — fundamentos, competência técnica, conduta e perfil.">
     <meta name="theme-color" content="#050505">
 
-    <title>Teste de Habilidades | CYBER NEXIS</title>
+    <title>Assessment Center | CYBER NEXIS</title>
 
     <link rel="stylesheet" href="css/style.css">
-
+    <link rel="stylesheet" href="css/test.css">
 </head>
 
 <body class="tests-page">
 
-    <!-- =====================================================
-         HEADER
-    ====================================================== -->
+<header class="site-header">
+    <div class="container header-inner">
 
-    <header class="site-header">
+        <a href="index.html" class="logo" aria-label="CYBER NEXIS - Início">
+            <span class="logo-symbol">◇</span>
+            <span class="logo-text">CYBER_<strong>NEXIS</strong></span>
+        </a>
 
-        <div class="container header-inner">
+        <button
+            class="menu-toggle"
+            id="menuToggle"
+            type="button"
+            aria-label="Abrir menu"
+            aria-expanded="false"
+            aria-controls="mainNavigation"
+        >
+            <span></span><span></span><span></span>
+        </button>
 
-            <a href="index.html" class="logo" aria-label="CYBER NEXIS - Início">
+        <nav class="main-navigation" id="mainNavigation">
+            <a href="index.html">Início</a>
+            <a href="index.html#sobre">Sobre</a>
+            <a href="servicos.html">Serviços</a>
+            <a href="testes.html" class="active" aria-current="page">Habilidades</a>
+            <a href="regras.html">Regras</a>
+            <a href="contato.html">Contato</a>
+        </nav>
 
-                <span class="logo-symbol">◇</span>
+        <div class="header-actions">
+            <a href="login.html" class="btn btn-outline">Entrar</a>
+            <a href="cadastro.html" class="btn btn-primary">Criar conta</a>
+        </div>
 
-                <span class="logo-text">
-                    CYBER_<strong>NEXIS</strong>
-                </span>
+    </div>
+</header>
 
-            </a>
+<main>
 
-            <button
-                class="menu-toggle"
-                id="menuToggle"
-                type="button"
-                aria-label="Abrir menu"
-                aria-expanded="false"
-                aria-controls="mainNavigation"
-            >
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
+    <!-- HERO -->
 
-            <nav class="main-navigation" id="mainNavigation">
+    <section class="page-hero tests-hero">
+        <div class="page-hero-background">
+            <img src="assets/images/nexus.jpg" alt="" loading="eager">
+            <div class="page-hero-overlay"></div>
+        </div>
 
-                <a href="index.html">Início</a>
+        <div class="container page-hero-content">
+            <span class="section-label">CYBER NEXIS // ASSESSMENT CENTER</span>
 
-                <a href="index.html#sobre">Sobre</a>
+            <h1>
+                Central de
+                <span>avaliação.</span>
+            </h1>
 
-                <a href="servicos.html">Serviços</a>
+            <p>
+                Um percurso progressivo para avaliar fundamentos,
+                conhecimentos técnicos, responsabilidade e perfil
+                de habilidades.
+            </p>
 
-                <a href="testes.html" class="active">Habilidades</a>
+            <div class="hero-actions">
+                <a href="#testes" class="btn btn-primary">Acessar avaliações</a>
+                <a href="regras.html" class="btn btn-outline">Consultar regras</a>
+            </div>
+        </div>
+    </section>
 
-                <a href="regras.html">Regras</a>
+    <!-- STATUS -->
 
-                <a href="contato.html">Contato</a>
+    <section class="status-bar">
+        <div class="container status-bar-inner">
 
-            </nav>
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>SISTEMA</span>
+                <strong>ONLINE</strong>
+            </div>
 
-            <div class="header-actions">
+            <div class="status-item">
+                <span>TIPO</span>
+                <strong>EDUCACIONAL</strong>
+            </div>
 
-                <a href="login.html" class="btn btn-outline">
-                    Entrar
-                </a>
+            <div class="status-item">
+                <span>AMBIENTE</span>
+                <strong>AUTORIZADO</strong>
+            </div>
 
-                <a href="cadastro.html" class="btn btn-primary">
-                    Criar conta
-                </a>
-
+            <div class="status-item">
+                <span>PROGRESSÃO</span>
+                <strong>CONTROLADA</strong>
             </div>
 
         </div>
+    </section>
 
-    </header>
+    <!-- INTRODUÇÃO -->
 
-
-    <main>
-
-        <!-- =================================================
-             HERO
-        ================================================== -->
-
-        <section class="page-hero tests-hero">
-
-            <div class="page-hero-background">
-
-                <img
-                    src="assets/images/logo.png"
-                    alt=""
-                    loading="eager"
-                >
-
-                <div class="page-hero-overlay"></div>
-
-            </div>
-
-            <div class="container page-hero-content">
-
-                <span class="section-label">
-                    CYBER NEXIS // SKILL TEST
-                </span>
-
-                <h1>
-                    Prove o que
-                    <span>você sabe.</span>
-                </h1>
-
-                <p>
-                    Avalie seus conhecimentos em fundamentos de
-                    cibersegurança e avance pelos níveis da CYBER NEXIS.
-                </p>
-
-                <div class="hero-actions">
-
-                    <a href="#testes" class="btn btn-primary">
-                        Começar avaliação
-                    </a>
-
-                    <a href="regras.html" class="btn btn-outline">
-                        Ver regras
-                    </a>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             STATUS
-        ================================================== -->
-
-        <section class="status-bar">
-
-            <div class="container status-bar-inner">
-
-                <div class="status-item">
-
-                    <span class="status-dot"></span>
-
-                    <span>SISTEMA</span>
-
-                    <strong>ONLINE</strong>
-
-                </div>
-
-                <div class="status-item">
-
-                    <span>TIPO</span>
-
-                    <strong>EDUCACIONAL</strong>
-
-                </div>
-
-                <div class="status-item">
-
-                    <span>AMBIENTE</span>
-
-                    <strong>AUTORIZADO</strong>
-
-                </div>
-
-                <div class="status-item">
-
-                    <span>ACESSO</span>
-
-                    <strong>PROGRESSIVO</strong>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             INTRODUÇÃO
-        ================================================== -->
-
-        <section class="section tests-intro">
-
-            <div class="container">
-
-                <div class="section-heading">
-
-                    <span class="section-label">
-                        01 // AVALIAÇÃO
-                    </span>
-
-                    <h2>
-                        Conhecimento antes
-                        <span>do acesso.</span>
-                    </h2>
-
-                    <p>
-                        Os testes foram desenvolvidos para avaliar conceitos
-                        fundamentais de segurança digital. O objetivo é
-                        aprendizado, preparação e evolução técnica.
-                    </p>
-
-                </div>
-
-
-                <!-- AVISO EDUCACIONAL -->
-
-                <div class="test-warning">
-
-                    <div class="test-warning-icon">
-                        !
-                    </div>
-
-                    <div>
-
-                        <strong>
-                            AMBIENTE EDUCACIONAL
-                        </strong>
-
-                        <p>
-                            As avaliações não autorizam qualquer tentativa
-                            de acesso, exploração ou interferência em sistemas
-                            de terceiros. Práticas técnicas devem ocorrer
-                            somente em laboratórios e ambientes autorizados.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <!-- AVISO DA AVALIAÇÃO TÉCNICA -->
-
-                <div class="test-warning">
-
-                    <div class="test-warning-icon">
-                        !
-                    </div>
-
-                    <div>
-
-                        <strong>
-                            AVALIAÇÃO TÉCNICA
-                        </strong>
-
-                        <p>
-                            A avaliação intermediária possui 12 questões
-                            selecionadas aleatoriamente de um banco de 36
-                            perguntas. O tempo limite é de 25 minutos e
-                            a pontuação mínima para aprovação é de 70%.
-                            A correção oficial será realizada após o envio
-                            da avaliação.
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             SELEÇÃO DOS TESTES
-        ================================================== -->
-
-        <section
-            class="section test-selection-section"
-            id="testes"
-        >
-
-            <div class="container">
-
-                <div class="section-heading">
-
-                    <span class="section-label">
-                        02 // NÍVEIS
-                    </span>
-
-                    <h2>
-                        Escolha seu
-                        <span>nível.</span>
-                    </h2>
-
-                    <p>
-                        Complete os níveis em sequência para liberar
-                        novas etapas da avaliação.
-                    </p>
-
-                </div>
-
-
-                <div class="test-selection-grid" id="testSelection">
-
-
-                    <!-- =========================================
-                         N0 - INICIANTE
-                    ========================================== -->
-
-                    <article
-                        class="test-level-card available"
-                        data-level="iniciante"
-                    >
-
-                        <div class="test-level-top">
-
-                            <span class="test-level-number">
-                                N0
-                            </span>
-
-                            <span class="test-level-status">
-                                DISPONÍVEL
-                            </span>
-
-                        </div>
-
-                        <div class="test-level-icon">
-                            ◇
-                        </div>
-
-                        <span class="section-label">
-                            FUNDAMENTOS
-                        </span>
-
-                        <h3>
-                            Iniciante
-                        </h3>
-
-                        <p>
-                            Conceitos básicos de redes, segurança,
-                            autenticação, Linux e boas práticas.
-                        </p>
-
-                        <div class="test-level-info">
-
-                            <span>
-                                08 questões
-                            </span>
-
-                            <span>
-                                Mínimo 70%
-                            </span>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="btn btn-primary test-start-button"
-                            data-test="iniciante"
-                        >
-                            Iniciar teste
-                        </button>
-
-                    </article>
-
-
-                    <!-- =========================================
-                         N1 - AVALIAÇÃO TÉCNICA
-                    ========================================== -->
-
-                    <article
-                        class="test-level-card locked"
-                        data-level="intermediario"
-                    >
-
-                        <div class="test-level-top">
-
-                            <span class="test-level-number">
-                                N1
-                            </span>
-
-                            <span class="test-level-status">
-                                BLOQUEADO
-                            </span>
-
-                        </div>
-
-                        <div class="test-level-icon">
-                            ◈
-                        </div>
-
-                        <span class="section-label">
-                            AVALIAÇÃO TÉCNICA
-                        </span>
-
-                        <h3>
-                            Intermediário
-                        </h3>
-
-                        <p>
-                            Avaliação técnica em redes, sistemas,
-                            programação, segurança defensiva e
-                            raciocínio técnico.
-                        </p>
-
-                        <div class="test-level-info">
-
-                            <span>
-                                12 questões sorteadas
-                            </span>
-
-                            <span>
-                                25 minutos
-                            </span>
-
-                            <span>
-                                Mínimo 70%
-                            </span>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="btn btn-outline test-start-button"
-                            data-test="intermediario"
-                            disabled
-                        >
-                            Complete o N0
-                        </button>
-
-                    </article>
-
-
-                    <!-- =========================================
-                         N2 - PERFIL TÉCNICO
-                    ========================================== -->
-
-                    <article
-                        class="test-level-card locked"
-                        data-level="perfil"
-                    >
-
-                        <div class="test-level-top">
-
-                            <span class="test-level-number">
-                                N2
-                            </span>
-
-                            <span class="test-level-status">
-                                BLOQUEADO
-                            </span>
-
-                        </div>
-
-                        <div class="test-level-icon">
-                            ◉
-                        </div>
-
-                        <span class="section-label">
-                            PERFIL TÉCNICO
-                        </span>
-
-                        <h3>
-                            Perfil de Habilidades
-                        </h3>
-
-                        <p>
-                            Oito cenários para identificar seu perfil
-                            predominante, suas características e
-                            áreas de interesse técnico.
-                        </p>
-
-                        <div class="test-level-info">
-
-                            <span>
-                                08 cenários
-                            </span>
-
-                            <span>
-                                Sem nota de aprovação
-                            </span>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="btn btn-outline test-start-button"
-                            data-test="perfil"
-                            disabled
-                        >
-                            Complete o N1
-                        </button>
-
-                    </article>
-
-
-                    <!-- =========================================
-                         NEXUS
-                    ========================================== -->
-
-                    <article
-                        class="test-level-card restricted"
-                        data-level="nexus"
-                    >
-
-                        <div class="test-level-top">
-
-                            <span class="test-level-number">
-                                NEXUS
-                            </span>
-
-                            <span class="test-level-status">
-                                RESTRITO
-                            </span>
-
-                        </div>
-
-                        <div class="test-level-icon">
-                            ◆
-                        </div>
-
-                        <span class="section-label">
-                            COMMAND CENTER
-                        </span>
-
-                        <h3>
-                            NEXUS
-                        </h3>
-
-                        <p>
-                            Área interna da CYBER NEXIS para membros
-                            autorizados e funcionalidades restritas.
-                        </p>
-
-                        <div class="test-level-info">
-
-                            <span>
-                                Acesso restrito
-                            </span>
-
-                            <span>
-                                Autorização necessária
-                            </span>
-
-                        </div>
-
-                        <a
-                            href="nexus.html"
-                            class="btn btn-outline"
-                            id="nexusCardButton"
-                        >
-                            Verificar acesso
-                        </a>
-
-                    </article>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             PAINEL DO TESTE
-        ================================================== -->
-
-        <section
-            class="section test-exam-section hidden"
-            id="testPanel"
-        >
-
-            <div class="container">
-
-                <div class="test-panel">
-
-                    <div class="test-topbar">
-
-                        <button
-                            type="button"
-                            class="btn btn-outline"
-                            id="backToTests"
-                        >
-                            ← Voltar
-                        </button>
-
-
-                        <!-- NÍVEL ATUAL -->
-
-                        <div>
-
-                            <span>
-                                NÍVEL ATUAL
-                            </span>
-
-                            <strong id="currentTestLevel">
-                                INICIANTE
-                            </strong>
-
-                        </div>
-
-
-                        <!-- CONTADOR DE QUESTÕES -->
-
-                        <div>
-
-                            <span>
-                                QUESTÃO
-                            </span>
-
-                            <strong id="questionCounter">
-                                01 / 08
-                            </strong>
-
-                        </div>
-
-
-                        <!-- CRONÔMETRO N1 -->
-
-                        <div
-                            class="test-timer"
-                            id="testTimer"
-                            hidden
-                            aria-live="polite"
-                        >
-
-                            <span>
-                                TEMPO RESTANTE
-                            </span>
-
-                            <strong id="testTimerValue">
-                                25:00
-                            </strong>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- PROGRESSO -->
-
-                    <div class="test-progress">
-
-                        <div
-                            class="test-progress-bar"
-                            id="testProgressBar"
-                        ></div>
-
-                    </div>
-
-
-                    <!-- QUESTÃO -->
-
-                    <div class="question-box">
-
-                        <span class="section-label">
-                            QUESTION // SECURITY
-                        </span>
-
-                        <h2 id="questionText">
-                            Carregando questão...
-                        </h2>
-
-                        <div
-                            class="answer-options"
-                            id="answerOptions"
-                        ></div>
-
-                        <div class="test-question-footer">
-
-                            <span id="answerFeedback">
-                                Selecione uma alternativa.
-                            </span>
-
-                            <button
-                                type="button"
-                                class="btn btn-primary"
-                                id="nextQuestion"
-                                disabled
-                            >
-                                Próxima questão →
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             RESULTADO DA AVALIAÇÃO
-        ================================================== -->
-
-        <section
-            class="section test-result-section hidden"
-            id="testResult"
-        >
-
-            <div class="container">
-
-                <div class="test-result">
-
-                    <div
-                        class="result-icon"
-                        id="resultIcon"
-                    >
-                        ✓
-                    </div>
-
-                    <span class="section-label">
-                        TEST // RESULT
-                    </span>
-
-                    <h2 id="resultTitle">
-                        Resultado
-                    </h2>
-
-                    <p id="resultText">
-                        Resultado da avaliação.
-                    </p>
-
-
-                    <div class="score-display">
-
-                        <span>
-                            SUA PONTUAÇÃO
-                        </span>
-
-                        <strong id="scoreValue">
-                            0%
-                        </strong>
-
-                    </div>
-
-
-                    <div
-                        class="result-actions"
-                        id="resultActions"
-                    ></div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             PERFIL DE HABILIDADES
-        ================================================== -->
-
-        <section
-            class="section profile-test-section hidden"
-            id="profileTest"
-        >
-
-            <div class="container">
-
-                <div class="profile-test">
-
-                    <div class="section-heading">
-
-                        <span class="section-label">
-                            03 // PERFIL TÉCNICO
-                        </span>
-
-                        <h2>
-                            Descubra sua
-                            <span>área de interesse.</span>
-                        </h2>
-
-                        <p>
-                            Este questionário possui finalidade
-                            exclusivamente educacional. Ele não é um
-                            diagnóstico profissional ou psicológico.
-                        </p>
-
-                    </div>
-
-
-                    <!-- PERGUNTAS INSERIDAS PELO JAVASCRIPT -->
-
-                    <div id="profileQuestions">
-
-                        <!-- Conteúdo gerado pelo JavaScript. -->
-
-                    </div>
-
-
-                    <div class="profile-test-footer">
-
-                        <button
-                            type="button"
-                            class="btn btn-primary"
-                            id="finishProfile"
-                        >
-                            Finalizar perfil
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             RESULTADO DO PERFIL
-        ================================================== -->
-
-        <section
-            class="section profile-result-section hidden"
-            id="profileResult"
-        >
-
-            <div class="container">
-
-                <div class="test-result">
-
-                    <div class="result-icon">
-                        ◉
-                    </div>
-
-                    <span class="section-label">
-                        PROFILE // ANALYSIS
-                    </span>
-
-                    <h2 id="profileTitle">
-                        Perfil identificado
-                    </h2>
-
-                    <p id="profileDescription">
-                        Seu perfil educacional será apresentado aqui.
-                    </p>
-
-
-                    <!-- ACESSO AO NEXUS -->
-
-                    <div
-                        class="secret-access hidden"
-                        id="secretAccess"
-                    >
-
-                        <div class="nexus-unlock">
-
-                            <span class="section-label">
-                                ACCESS GRANTED
-                            </span>
-
-                            <h3>
-                                NEXUS disponível
-                            </h3>
-
-                            <p>
-                                Os requisitos educacionais foram concluídos.
-                                O próximo ambiente pode ser acessado.
-                            </p>
-
-                            <a
-                                href="nexus.html"
-                                class="btn btn-primary"
-                            >
-                                Entrar no NEXUS →
-                            </a>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- AÇÕES DO RESULTADO -->
-
-                    <div class="result-actions">
-
-                        <a
-                            href="perfil.html"
-                            class="btn btn-outline"
-                        >
-                            Ver meu perfil
-                        </a>
-
-                        <a
-                            href="index.html"
-                            class="btn btn-outline"
-                        >
-                            Voltar ao início
-                        </a>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             CONHECIMENTOS AVALIADOS
-        ================================================== -->
-
-        <section class="section knowledge-section">
-
-            <div class="container">
-
-                <div class="section-heading">
-
-                    <span class="section-label">
-                        04 // CONHECIMENTOS
-                    </span>
-
-                    <h2>
-                        O que será
-                        <span>avaliado?</span>
-                    </h2>
-
-                </div>
-
-
-                <div class="knowledge-grid">
-
-
-                    <!-- REDES -->
-
-                    <article class="knowledge-card">
-
-                        <img
-                            src="assets/images/garota.png"
-                            alt="Redes"
-                            loading="lazy"
-                        >
-
-                        <div>
-
-                            <span>01</span>
-
-                            <h3>Redes</h3>
-
-                            <p>
-                                Conceitos básicos de comunicação,
-                                protocolos e infraestrutura.
-                            </p>
-
-                        </div>
-
-                    </article>
-
-
-                    <!-- LINUX -->
-
-                    <article class="knowledge-card">
-
-                        <img
-                            src="assets/images/etico.png"
-                            alt="Linux"
-                            loading="lazy"
-                        >
-
-                        <div>
-
-                            <span>02</span>
-
-                            <h3>Linux</h3>
-
-                            <p>
-                                Fundamentos de sistemas Linux e
-                                comandos básicos.
-                            </p>
-
-                        </div>
-
-                    </article>
-
-
-                    <!-- SEGURANÇA WEB -->
-
-                    <article class="knowledge-card">
-
-                        <img
-                            src="assets/images/Linux.png"
-                            alt="Segurança Web"
-                            loading="lazy"
-                        >
-
-                        <div>
-
-                            <span>03</span>
-
-                            <h3>Segurança Web</h3>
-
-                            <p>
-                                Conceitos de proteção de aplicações
-                                e riscos comuns.
-                            </p>
-
-                        </div>
-
-                    </article>
-
-
-                    <!-- PROGRAMAÇÃO -->
-
-                    <article class="knowledge-card">
-
-                        <img
-                            src="assets/images/programacao.jpg"
-                            alt="Programação"
-                            loading="lazy"
-                        >
-
-                        <div>
-
-                            <span>04</span>
-
-                            <h3>Programação</h3>
-
-                            <p>
-                                Lógica e fundamentos necessários para
-                                compreender aplicações.
-                            </p>
-
-                        </div>
-
-                    </article>
-
-
-                    <!-- CRIPTOGRAFIA -->
-
-                    <article class="knowledge-card">
-
-                        <img
-                            src="assets/images/criptografia.jpg"
-                            alt="Criptografia"
-                            loading="lazy"
-                        >
-
-                        <div>
-
-                            <span>05</span>
-
-                            <h3>Criptografia</h3>
-
-                            <p>
-                                Autenticação, senhas, hashing e
-                                princípios de proteção de dados.
-                            </p>
-
-                        </div>
-
-                    </article>
-
-
-                    <!-- ANÁLISE DE SEGURANÇA -->
-
-                    <article class="knowledge-card">
-
-                        <img
-                            src="assets/images/vulnerabilidades.jpg"
-                            alt="Análise de segurança"
-                            loading="lazy"
-                        >
-
-                        <div>
-
-                            <span>06</span>
-
-                            <h3>Análise de Segurança</h3>
-
-                            <p>
-                                Identificação de riscos e importância
-                                do escopo e da autorização.
-                            </p>
-
-                        </div>
-
-                    </article>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =================================================
-             CTA
-        ================================================== -->
-
-        <section class="section cta-section">
-
-            <div class="container">
-
-                <div class="cta-panel">
-
-                    <span class="section-label">
-                        CYBER NEXIS // NEXT STEP
-                    </span>
-
-                    <h2>
-                        Conhecimento exige
-                        <span>responsabilidade.</span>
-                    </h2>
-
-                    <p>
-                        Antes de qualquer atividade prática, conheça as
-                        regras e os limites que orientam a comunidade.
-                    </p>
-
-                    <div class="cta-actions">
-
-                        <a
-                            href="regras.html"
-                            class="btn btn-primary"
-                        >
-                            Ler regras
-                        </a>
-
-                        <a
-                            href="contato.html"
-                            class="btn btn-outline"
-                        >
-                            Entrar em contato
-                        </a>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-    </main>
-
-
-    <!-- =====================================================
-         FOOTER
-    ====================================================== -->
-
-    <footer class="site-footer">
-
+    <section class="section tests-intro">
         <div class="container">
 
-            <div class="footer-main">
+            <div class="section-heading">
+                <span class="section-label">01 // PROCESSO</span>
 
-                <div class="footer-brand">
+                <h2>
+                    Conhecimento,
+                    <span>responsabilidade e evolução.</span>
+                </h2>
 
-                    <a href="index.html" class="logo">
+                <p>
+                    O Assessment Center avalia conhecimentos fundamentais,
+                    raciocínio técnico, responsabilidade e interesses.
+                    Os resultados não constituem certificação profissional
+                    nem comprovam experiência prática.
+                </p>
+            </div>
 
-                        <span class="logo-symbol">
-                            ◇
-                        </span>
+            <div class="test-warning">
+                <div class="test-warning-icon" aria-hidden="true">!</div>
 
-                        <span class="logo-text">
-                            CYBER_<strong>NEXIS</strong>
-                        </span>
-
-                    </a>
+                <div>
+                    <strong>AMBIENTE EDUCACIONAL E AUTORIZADO</strong>
 
                     <p>
-                        Conhecimento, segurança e responsabilidade
-                        no mundo digital.
+                        As avaliações não autorizam acesso, exploração,
+                        modificação ou interferência em sistemas de terceiros.
+                        Atividades práticas devem ocorrer somente em
+                        laboratórios próprios ou ambientes expressamente
+                        autorizados.
                     </p>
+                </div>
+            </div>
+
+            <div class="test-warning">
+                <div class="test-warning-icon" aria-hidden="true">!</div>
+
+                <div>
+                    <strong>PROCESSO PROGRESSIVO</strong>
+
+                    <p>
+                        Cada etapa possui requisitos. A etapa N2 inclui
+                        revisão humana e não determina automaticamente
+                        caráter, intenção criminosa ou confiabilidade
+                        de uma pessoa.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- TRILHA -->
+
+    <section class="section assessment-progress-section">
+        <div class="container">
+
+            <div class="assessment-progress">
+
+                <div class="progress-header">
+                    <div>
+                        <span class="section-label">ASSESSMENT CENTER</span>
+                        <h2>Trilha de avaliação</h2>
+                        <p>Veja as etapas e acompanhe seu progresso oficial.</p>
+                    </div>
+
+                    <span class="progress-count">04 ETAPAS</span>
+                </div>
+
+                <div class="progress-overview">
+                    <div class="progress-info">
+                        <span>PROGRESSÃO</span>
+                        <strong id="assessmentProgressText">0 de 4 etapas</strong>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill" id="assessmentProgressFill"></div>
+                    </div>
+                </div>
+
+                <div class="progress-steps">
+
+                    <article class="progress-step available" data-progress-step="iniciante">
+                        <div class="step-code">N0</div>
+                        <div class="step-content">
+                            <h3>Fundamentos e triagem</h3>
+                            <p>Conceitos digitais, segurança, autorização e responsabilidade.</p>
+                            <span class="step-status">Etapa inicial</span>
+                        </div>
+                        <div class="step-indicator">01</div>
+                    </article>
+
+                    <article class="progress-step locked" data-progress-step="intermediario">
+                        <div class="step-code">N1</div>
+                        <div class="step-content">
+                            <h3>Competência técnica</h3>
+                            <p>Redes, Linux, programação, segurança defensiva e raciocínio.</p>
+                            <span class="step-status">Bloqueado</span>
+                        </div>
+                        <div class="step-indicator">02</div>
+                    </article>
+
+                    <article class="progress-step locked" data-progress-step="conduta">
+                        <div class="step-code">N2</div>
+                        <div class="step-content">
+                            <h3>Conduta e responsabilidade</h3>
+                            <p>Privacidade, ética, cooperação, limites e confiabilidade.</p>
+                            <span class="step-status">Bloqueado</span>
+                        </div>
+                        <div class="step-indicator">03</div>
+                    </article>
+
+                    <article class="progress-step locked" data-progress-step="perfil">
+                        <div class="step-code">PR</div>
+                        <div class="step-content">
+                            <h3>Perfil técnico</h3>
+                            <p>Interesses, preferências e possíveis áreas de contribuição.</p>
+                            <span class="step-status">Bloqueado</span>
+                        </div>
+                        <div class="step-indicator">04</div>
+                    </article>
 
                 </div>
 
+                <div class="progress-next">
+                    <div class="next-icon" aria-hidden="true">&gt;</div>
+                    <div class="next-content">
+                        <strong>Seu próximo objetivo</strong>
+                        <p>Inicie pelo N0 e avance conforme os requisitos oficiais.</p>
+                    </div>
+                </div>
 
-                <div class="footer-links">
+            </div>
 
-                    <div class="footer-column">
+        </div>
+    </section>
 
-                        <h3>Navegação</h3>
+    <!-- CARTÕES -->
 
-                        <a href="index.html">Início</a>
+    <section class="section test-selection-section" id="testes">
+        <div class="container">
 
-                        <a href="index.html#sobre">Sobre</a>
+            <div class="section-heading">
+                <span class="section-label">02 // SELEÇÃO</span>
+                <h2>Etapas de <span>avaliação.</span></h2>
+                <p>Selecione uma avaliação disponível.</p>
+            </div>
 
-                        <a href="servicos.html">Serviços</a>
+            <div class="test-selection-grid" id="testSelection">
 
-                        <a href="testes.html">Habilidades</a>
+                <!-- N0 -->
 
+                <article class="test-card test-level-card available" data-level="iniciante">
+                    <div class="test-level-top">
+                        <span class="test-level-number">N0</span>
+                        <span class="test-level-status">DISPONÍVEL</span>
                     </div>
 
+                    <div class="test-level-icon">◇</div>
+                    <span class="section-label">FUNDAMENTOS E TRIAGEM</span>
+                    <h3>Fundamentos</h3>
 
-                    <div class="footer-column">
+                    <p>
+                        Redes, segurança digital, autenticação,
+                        autorização e boas práticas.
+                    </p>
 
-                        <h3>Organização</h3>
+                    <div class="test-level-info">
+                        <span>08 questões</span>
+                        <span>Mínimo 70%</span>
+                    </div>
 
-                        <a href="regras.html">Regras</a>
+                    <button
+                        type="button"
+                        class="btn btn-primary test-start-button test-start"
+                        data-test="iniciante"
+                    >
+                        Iniciar avaliação
+                    </button>
+                </article>
 
-                        <a href="contato.html">Contato</a>
+                <!-- N1 -->
 
-                        <a href="login.html">Entrar</a>
+                <article class="test-card test-level-card locked" data-level="intermediario">
+                    <div class="test-level-top">
+                        <span class="test-level-number">N1</span>
+                        <span class="test-level-status">BLOQUEADO</span>
+                    </div>
 
-                        <a href="cadastro.html">Criar conta</a>
+                    <div class="test-level-icon">◈</div>
+                    <span class="section-label">COMPETÊNCIA TÉCNICA</span>
+                    <h3>Intermediário</h3>
 
+                    <p>
+                        Redes, Linux, segurança web, programação,
+                        análise e raciocínio técnico.
+                    </p>
+
+                    <div class="test-level-info">
+                        <span>10 questões</span>
+                        <span>20 minutos</span>
+                        <span>Mínimo 70%</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline test-start-button test-start"
+                        data-test="intermediario"
+                        disabled
+                    >
+                        Complete o N0
+                    </button>
+                </article>
+
+                <!-- N2 -->
+
+                <article class="test-card test-level-card locked" data-level="conduta">
+                    <div class="test-level-top">
+                        <span class="test-level-number">N2</span>
+                        <span class="test-level-status">BLOQUEADO</span>
+                    </div>
+
+                    <div class="test-level-icon">◎</div>
+                    <span class="section-label">CONDUTA E RESPONSABILIDADE</span>
+                    <h3>Responsabilidade</h3>
+
+                    <p>
+                        Cenários sobre ética, privacidade, cooperação,
+                        autorização, limites e responsabilidade.
+                    </p>
+
+                    <div class="test-level-info">
+                        <span>10 cenários</span>
+                        <span>Revisão humana</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline test-start-button test-start"
+                        data-test="conduta"
+                        disabled
+                    >
+                        Complete o N1
+                    </button>
+                </article>
+
+                <!-- PERFIL -->
+
+                <article class="test-card test-level-card locked" data-level="perfil">
+                    <div class="test-level-top">
+                        <span class="test-level-number">PR</span>
+                        <span class="test-level-status">BLOQUEADO</span>
+                    </div>
+
+                    <div class="test-level-icon">◉</div>
+                    <span class="section-label">IDENTIFICAÇÃO DE PERFIL</span>
+                    <h3>Perfil Técnico</h3>
+
+                    <p>
+                        Identifique suas preferências, características,
+                        interesses e possíveis áreas de contribuição.
+                    </p>
+
+                    <div class="test-level-info">
+                        <span>05 questões</span>
+                        <span>Sem nota</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline test-start-button test-start"
+                        data-test="perfil"
+                        disabled
+                    >
+                        Aguarde a revisão N2
+                    </button>
+                </article>
+
+                <!-- NEXUS -->
+
+                <article class="test-card test-level-card restricted locked" data-level="nexus">
+                    <div class="test-level-top">
+                        <span class="test-level-number">NEXUS</span>
+                        <span class="test-level-status">RESTRITO</span>
+                    </div>
+
+                    <div class="test-level-icon">◆</div>
+                    <span class="section-label">COMMAND CENTER</span>
+                    <h3>NEXUS</h3>
+
+                    <p>
+                        Ambiente interno da CYBER NEXIS destinado
+                        a participantes autorizados.
+                    </p>
+
+                    <div class="test-level-info">
+                        <span>Acesso restrito</span>
+                        <span>Autorização necessária</span>
+                    </div>
+
+                    <a href="nexus.html" class="btn btn-outline" id="nexusCardButton">
+                        Verificar acesso
+                    </a>
+                </article>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- PAINEL DO TESTE -->
+
+    <section class="section test-exam-section hidden" id="testPanel">
+        <div class="container">
+
+            <div class="test-panel">
+
+                <div class="test-topbar">
+
+                    <button type="button" class="btn btn-outline" id="backToTests">
+                        ← Voltar
+                    </button>
+
+                    <div>
+                        <span>NÍVEL ATUAL</span>
+                        <strong id="currentTestLevel">N0</strong>
+                    </div>
+
+                    <div>
+                        <span>QUESTÃO</span>
+                        <strong id="questionCounter">01 / 08</strong>
+                    </div>
+
+                    <div class="test-timer" id="testTimer" hidden aria-live="polite">
+                        <span>TEMPO RESTANTE</span>
+                        <strong id="testTimerValue">20:00</strong>
+                    </div>
+
+                </div>
+
+                <div class="test-progress">
+                    <div class="test-progress-bar" id="testProgressBar"></div>
+                </div>
+
+                <div class="question-box">
+
+                    <span class="section-label">QUESTION // ASSESSMENT</span>
+
+                    <h2 id="questionText">Carregando questão...</h2>
+
+                    <div class="answer-options" id="answerOptions"></div>
+
+                    <div class="test-question-footer">
+                        <span id="answerFeedback" aria-live="polite">
+                            Selecione uma alternativa.
+                        </span>
+
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            id="nextQuestion"
+                            disabled
+                        >
+                            Próxima questão →
+                        </button>
                     </div>
 
                 </div>
 
             </div>
 
+        </div>
+    </section>
 
-            <div class="footer-bottom">
+    <!-- RESULTADO DOS TESTES -->
 
-                <span>
-                    © <span id="currentYear"></span> CYBER NEXIS
-                </span>
+    <section class="section test-result-section hidden" id="testResult">
+        <div class="container">
 
-                <span>
-                    CONHECER • APRENDER • PROTEGER
-                </span>
+            <div class="test-result">
+
+                <div class="result-icon" id="resultIcon">✓</div>
+                <span class="section-label">ASSESSMENT // RESULT</span>
+
+                <h2 id="resultTitle">Resultado</h2>
+                <p id="resultText">Resultado da avaliação.</p>
+
+                <div class="score-display">
+                    <span>SUA PONTUAÇÃO</span>
+                    <strong id="scoreValue">0%</strong>
+                </div>
+
+                <div class="result-actions" id="resultActions"></div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- PERFIL TÉCNICO -->
+
+    <section class="section profile-test-section hidden" id="profileTest">
+        <div class="container">
+
+            <div class="profile-test">
+
+                <div class="section-heading">
+                    <span class="section-label">04 // PERFIL TÉCNICO</span>
+
+                    <h2>Descubra suas <span>áreas de interesse.</span></h2>
+
+                    <p>
+                        Questionário educacional de interesses.
+                        Não é diagnóstico psicológico nem certificação.
+                    </p>
+                </div>
+
+                <div id="profileQuestions"></div>
+
+                <div class="profile-test-footer">
+                    <button type="button" class="btn btn-primary" id="finishProfile" disabled>
+                        Finalizar perfil
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- RESULTADO DO PERFIL -->
+
+    <section class="section profile-result-section hidden" id="profileResult">
+        <div class="container">
+
+            <div class="test-result">
+
+                <div class="result-icon">◉</div>
+                <span class="section-label">PROFILE // ANALYSIS</span>
+
+                <h2 id="profileTitle">Perfil identificado</h2>
+                <p id="profileDescription">Resultado educacional.</p>
+
+                <div class="secret-access hidden" id="secretAccess">
+                    <div class="nexus-unlock">
+                        <span class="section-label">ACCESS STATUS</span>
+                        <h3>NEXUS</h3>
+                        <p>
+                            O acesso depende da confirmação oficial
+                            dos requisitos e da autorização.
+                        </p>
+                        <a href="nexus.html" class="btn btn-primary">
+                            Verificar acesso ao NEXUS →
+                        </a>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <a href="perfil.html" class="btn btn-outline">Ver meu perfil</a>
+                    <a href="index.html" class="btn btn-outline">Voltar ao início</a>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- CONHECIMENTOS -->
+
+    <section class="section knowledge-section">
+        <div class="container">
+
+            <div class="section-heading">
+                <span class="section-label">05 // CONHECIMENTOS</span>
+                <h2>Conhecimentos <span>avaliados.</span></h2>
+            </div>
+
+            <div class="knowledge-grid">
+
+                <article class="knowledge-card">
+                    <img src="assets/images/garota.png" alt="Redes e tecnologia" loading="lazy">
+                    <div>
+                        <span>01</span>
+                        <h3>Redes</h3>
+                        <p>Comunicação, protocolos, endereçamento e infraestrutura.</p>
+                    </div>
+                </article>
+
+                <article class="knowledge-card">
+                    <img src="assets/images/etico.png" alt="Linux e sistemas" loading="lazy">
+                    <div>
+                        <span>02</span>
+                        <h3>Linux</h3>
+                        <p>Sistemas operacionais, comandos, permissões e fundamentos.</p>
+                    </div>
+                </article>
+
+                <article class="knowledge-card">
+                    <img src="assets/images/Linux.png" alt="Segurança web" loading="lazy">
+                    <div>
+                        <span>03</span>
+                        <h3>Segurança Web</h3>
+                        <p>Proteção de aplicações, riscos comuns e práticas defensivas.</p>
+                    </div>
+                </article>
+
+                <article class="knowledge-card">
+                    <img src="assets/images/programacao.jpg" alt="Programação" loading="lazy">
+                    <div>
+                        <span>04</span>
+                        <h3>Programação</h3>
+                        <p>Lógica, código, estrutura e fundamentos de aplicações.</p>
+                    </div>
+                </article>
+
+                <article class="knowledge-card">
+                    <img src="assets/images/criptografia.jpg" alt="Criptografia" loading="lazy">
+                    <div>
+                        <span>05</span>
+                        <h3>Criptografia</h3>
+                        <p>Senhas, hashing, autenticação e proteção de dados.</p>
+                    </div>
+                </article>
+
+                <article class="knowledge-card">
+                    <img src="assets/images/vulnerabilidades.jpg" alt="Análise de segurança" loading="lazy">
+                    <div>
+                        <span>06</span>
+                        <h3>Análise de Segurança</h3>
+                        <p>Identificação de riscos, evidências, escopo e autorização.</p>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+
+    <section class="section cta-section">
+        <div class="container">
+
+            <div class="cta-panel">
+                <span class="section-label">CYBER NEXIS // NEXT STEP</span>
+
+                <h2>Conhecimento exige <span>responsabilidade.</span></h2>
+
+                <p>
+                    Conheça as regras, os limites e os princípios
+                    que orientam a CYBER NEXIS.
+                </p>
+
+                <div class="cta-actions">
+                    <a href="regras.html" class="btn btn-primary">Ler regras</a>
+                    <a href="contato.html" class="btn btn-outline">Entrar em contato</a>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+
+        <div class="footer-main">
+
+            <div class="footer-brand">
+                <a href="index.html" class="logo">
+                    <span class="logo-symbol">◇</span>
+                    <span class="logo-text">CYBER_<strong>NEXIS</strong></span>
+                </a>
+
+                <p>Conhecimento, segurança e responsabilidade no mundo digital.</p>
+            </div>
+
+            <div class="footer-links">
+
+                <div class="footer-column">
+                    <h3>Navegação</h3>
+                    <a href="index.html">Início</a>
+                    <a href="index.html#sobre">Sobre</a>
+                    <a href="servicos.html">Serviços</a>
+                    <a href="testes.html">Assessment Center</a>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Organização</h3>
+                    <a href="regras.html">Regras</a>
+                    <a href="contato.html">Contato</a>
+                    <a href="login.html">Entrar</a>
+                    <a href="cadastro.html">Criar conta</a>
+                </div>
 
             </div>
 
         </div>
 
-    </footer>
+        <div class="footer-bottom">
+            <span>© <span id="currentYear"></span> CYBER NEXIS</span>
+            <span>CONHECER • APRENDER • PROTEGER</span>
+        </div>
 
-
-    <!-- =====================================================
-         JAVASCRIPT
-    ====================================================== -->
+    </div>
+</footer>
 
 <script src="js/script.js" defer></script>
 <script type="module" src="js/auth.js"></script>
 <script src="js/tests.js" defer></script>
 
 </body>
-
 </html>
