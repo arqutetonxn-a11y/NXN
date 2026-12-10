@@ -1,19 +1,18 @@
 
 /* =========================================================
-   CYBER NEXIS — INÍCIO SEGURO DAS AVALIAÇÕES
-   Arquivo: api/start-test.js
-   Endpoint: /api/start-test
+   CYBER NEXIS — CONSULTA DE STATUS OFICIAL
+   Arquivo: api/test-status.js
+   Endpoint: /api/test-status
 
    Responsabilidades:
    - Validar autenticação Firebase
-   - Verificar progressão oficial
-   - Controlar intervalo entre tentativas
-   - Criar ou reutilizar tentativa pendente
-   - Aplicar limite de tempo do N1 no servidor
-   - Nunca confiar em localStorage ou dados do navegador
+   - Consultar resultados oficiais
+   - Informar progressão das avaliações
+   - Verificar aprovação da revisão N2
+   - Verificar conclusão do perfil
+   - Calcular elegibilidade do NEXUS
+   - Não retornar respostas ou dados privados
 ========================================================= */
-
-import { randomBytes } from "crypto";
 
 import {
     initializeApp,
@@ -24,33 +23,8 @@ import {
 import { getAuth } from "firebase-admin/auth";
 
 import {
-    getFirestore,
-    Timestamp
+    getFirestore
 } from "firebase-admin/firestore";
-
-// =========================================================
-// CONFIGURAÇÕES
-// =========================================================
-
-const CONFIG = {
-    cooldownMinutes: 10,
-    validityMinutes: 30,
-
-    // O N1 possui cronômetro oficial de 20 minutos.
-    examDurations: {
-        iniciante: null,
-        intermediario: 20 * 60,
-        conduta: null,
-        perfil: null
-    },
-
-    levels: [
-        "iniciante",
-        "intermediario",
-        "conduta",
-        "perfil"
-    ]
-};
 
 // =========================================================
 // FIREBASE ADMIN
@@ -90,7 +64,7 @@ try {
     firebaseInitError = error;
 
     console.error(
-        "[start-test] Falha ao inicializar Firebase Admin:",
+        "[test-status] Falha ao inicializar Firebase Admin:",
         error.message
     );
 }
@@ -101,15 +75,6 @@ try {
 
 function send(res, status, body) {
     return res.status(status).json(body);
-}
-
-function methodNotAllowed(res) {
-    res.setHeader("Allow", "POST");
-
-    return send(res, 405, {
-        success: false,
-        message: "Método não permitido."
-    });
 }
 
 function createError(status, message) {
@@ -137,7 +102,7 @@ async function authenticate(req) {
     if (!token) {
         throw createError(
             401,
-            "Token de autenticação inválido."
+            "Token inválido."
         );
     }
 
@@ -147,36 +112,13 @@ async function authenticate(req) {
     } catch {
         throw createError(
             401,
-            "Sessão inválida ou expirada. Entre novamente."
+            "Sessão inválida ou expirada."
         );
     }
 }
 
 // =========================================================
-// IDENTIFICADOR DA TENTATIVA
-// =========================================================
-
-function createAttemptId() {
-    return randomBytes(10).toString("hex");
-}
-
-function isValidAttemptId(value) {
-    return (
-        typeof value === "string" &&
-        /^[a-f0-9]{20}$/i.test(value)
-    );
-}
-
-// =========================================================
-// VALIDAÇÃO DO NÍVEL
-// =========================================================
-
-function isValidLevel(level) {
-    return CONFIG.levels.includes(level);
-}
-
-// =========================================================
-// CAMINHOS FIRESTORE
+// FIRESTORE
 // =========================================================
 
 function getResultRef(uid, level) {
@@ -187,77 +129,92 @@ function getResultRef(uid, level) {
         .doc(level);
 }
 
-function getAttemptRef(uid, attemptId) {
-    return db
-        .collection("users")
-        .doc(uid)
-        .collection("testAttempts")
-        .doc(attemptId);
+// =========================================================
+// DADOS PÚBLICOS E SANITIZADOS
+// =========================================================
+
+function getKnowledgeStatus(data = {}) {
+    return {
+        completed: data.completed === true,
+        passed: data.passed === true,
+
+        percentage:
+            Number.isFinite(data.percentage)
+                ? data.percentage
+                : null,
+
+        bestPercentage:
+            Number.isFinite(data.bestPercentage)
+                ? data.bestPercentage
+                : null,
+
+        attemptCount:
+            Number.isInteger(data.attemptCount)
+                ? data.attemptCount
+                : 0
+    };
 }
 
-function getActiveAttemptRef(uid, level) {
-    return db
-        .collection("users")
-        .doc(uid)
-        .collection("activeTestAttempts")
-        .doc(level);
+function getConductStatus(data = {}) {
+    const allowedReviewStatuses = [
+        "pending",
+        "approved",
+        "rejected",
+        "needs_guidance"
+    ];
+
+    const reviewStatus =
+        allowedReviewStatuses.includes(data.reviewStatus)
+            ? data.reviewStatus
+            : "not_started";
+
+    return {
+        completed: data.completed === true,
+
+        reviewStatus,
+
+        passed:
+            data.passed === true &&
+            reviewStatus === "approved"
+    };
+}
+
+function getProfileStatus(data = {}) {
+    const allowedProfiles = [
+        "analista",
+        "executor",
+        "colaborador",
+        "especialista"
+    ];
+
+    const profile =
+        allowedProfiles.includes(data.profile)
+            ? data.profile
+            : null;
+
+    return {
+        completed: data.completed === true,
+        passed: data.passed === true,
+        profile
+    };
 }
 
 // =========================================================
-// PROGRESSÃO OFICIAL
+// ELEGIBILIDADE OFICIAL DO NEXUS
 // =========================================================
 
-function checkProgress(level, results) {
-    const iniciante = results.iniciante || {};
-    const intermediario = results.intermediario || {};
-    const conduta = results.conduta || {};
+function calculateNexusEligibility(status) {
+    return (
+        status.iniciante.passed === true &&
+        status.intermediario.passed === true &&
 
-    if (level === "iniciante") {
-        return true;
-    }
+        status.conduta.completed === true &&
+        status.conduta.reviewStatus === "approved" &&
+        status.conduta.passed === true &&
 
-    if (level === "intermediario") {
-        return iniciante.passed === true;
-    }
-
-    if (level === "conduta") {
-        return intermediario.passed === true;
-    }
-
-    if (level === "perfil") {
-        return (
-            intermediario.passed === true &&
-            conduta.completed === true &&
-            conduta.reviewStatus === "approved" &&
-            conduta.passed === true
-        );
-    }
-
-    return false;
-}
-
-// =========================================================
-// DURAÇÃO E EXPIRAÇÃO
-// =========================================================
-
-function getExamExpiration(level, now) {
-    const durationSeconds = CONFIG.examDurations[level];
-
-    if (!durationSeconds) {
-        return null;
-    }
-
-    return Timestamp.fromMillis(
-        now.toMillis() + durationSeconds * 1000
+        status.perfil.completed === true &&
+        status.perfil.passed === true
     );
-}
-
-function toIso(timestamp) {
-    if (!timestamp || typeof timestamp.toDate !== "function") {
-        return null;
-    }
-
-    return timestamp.toDate().toISOString();
 }
 
 // =========================================================
@@ -268,12 +225,17 @@ export default async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
 
     if (req.method !== "POST") {
-        return methodNotAllowed(res);
+        res.setHeader("Allow", "POST");
+
+        return send(res, 405, {
+            success: false,
+            message: "Método não permitido."
+        });
     }
 
     if (!auth || !db) {
         console.error(
-            "[start-test] Firebase indisponível:",
+            "[test-status] Firebase indisponível:",
             firebaseInitError?.message
         );
 
@@ -285,268 +247,107 @@ export default async function handler(req, res) {
 
     try {
         // -------------------------------------------------
-        // 1. AUTENTICAR PARTICIPANTE
+        // 1. AUTENTICAR
         // -------------------------------------------------
 
         const decodedToken = await authenticate(req);
         const uid = decodedToken.uid;
 
         // -------------------------------------------------
-        // 2. VALIDAR NÍVEL SOLICITADO
+        // 2. CONSULTAR RESULTADOS OFICIAIS
         // -------------------------------------------------
 
-        const level = req.body?.level;
+        const [
+            inicianteSnap,
+            intermediarioSnap,
+            condutaSnap,
+            perfilSnap
+        ] = await Promise.all([
+            getResultRef(uid, "iniciante").get(),
+            getResultRef(uid, "intermediario").get(),
+            getResultRef(uid, "conduta").get(),
+            getResultRef(uid, "perfil").get()
+        ]);
 
-        if (!isValidLevel(level)) {
-            throw createError(
-                400,
-                "Nível de avaliação inválido."
-            );
-        }
+        const inicianteData = inicianteSnap.exists
+            ? inicianteSnap.data()
+            : {};
+
+        const intermediarioData = intermediarioSnap.exists
+            ? intermediarioSnap.data()
+            : {};
+
+        const condutaData = condutaSnap.exists
+            ? condutaSnap.data()
+            : {};
+
+        const perfilData = perfilSnap.exists
+            ? perfilSnap.data()
+            : {};
 
         // -------------------------------------------------
-        // 3. PREPARAR REFERÊNCIAS
+        // 3. MONTAR STATUS SANITIZADO
         // -------------------------------------------------
 
-        const resultRefs = {
-            iniciante: getResultRef(uid, "iniciante"),
-            intermediario: getResultRef(uid, "intermediario"),
-            conduta: getResultRef(uid, "conduta"),
-            perfil: getResultRef(uid, "perfil")
+        const status = {
+            iniciante: getKnowledgeStatus(
+                inicianteData
+            ),
+
+            intermediario: getKnowledgeStatus(
+                intermediarioData
+            ),
+
+            conduta: getConductStatus(
+                condutaData
+            ),
+
+            perfil: getProfileStatus(
+                perfilData
+            )
         };
 
-        const activeRef = getActiveAttemptRef(uid, level);
-
-        const now = Timestamp.now();
-
-        const cooldownMilliseconds =
-            CONFIG.cooldownMinutes * 60 * 1000;
-
-        const validityMilliseconds =
-            CONFIG.validityMinutes * 60 * 1000;
-
         // -------------------------------------------------
-        // 4. TRANSAÇÃO
+        // 4. VERIFICAR ELEGIBILIDADE
         // -------------------------------------------------
 
-        const result = await db.runTransaction(async (transaction) => {
-            // Todas as leituras são feitas antes das escritas.
-
-            const [
-                inicianteSnap,
-                intermediarioSnap,
-                condutaSnap,
-                perfilSnap,
-                activeSnap
-            ] = await Promise.all([
-                transaction.get(resultRefs.iniciante),
-                transaction.get(resultRefs.intermediario),
-                transaction.get(resultRefs.conduta),
-                transaction.get(resultRefs.perfil),
-                transaction.get(activeRef)
-            ]);
-
-            const results = {
-                iniciante: inicianteSnap.exists
-                    ? inicianteSnap.data()
-                    : {},
-
-                intermediario: intermediarioSnap.exists
-                    ? intermediarioSnap.data()
-                    : {},
-
-                conduta: condutaSnap.exists
-                    ? condutaSnap.data()
-                    : {},
-
-                perfil: perfilSnap.exists
-                    ? perfilSnap.data()
-                    : {}
-            };
-
-            // -------------------------------------------------
-            // 5. VERIFICAR PRÉ-REQUISITOS
-            // -------------------------------------------------
-
-            if (!checkProgress(level, results)) {
-                throw createError(
-                    403,
-                    "Você ainda não cumpriu os requisitos desta etapa."
-                );
-            }
-
-            // -------------------------------------------------
-            // 6. VERIFICAR TENTATIVA ATIVA
-            // -------------------------------------------------
-
-            let activeData = activeSnap.exists
-                ? activeSnap.data()
-                : null;
-
-            let existingAttemptRef = null;
-            let existingAttemptData = null;
-
-            if (
-                activeData &&
-                isValidAttemptId(activeData.attemptId)
-            ) {
-                existingAttemptRef = getAttemptRef(
-                    uid,
-                    activeData.attemptId
-                );
-
-                const attemptSnap = await transaction.get(
-                    existingAttemptRef
-                );
-
-                if (attemptSnap.exists) {
-                    existingAttemptData = attemptSnap.data();
-                }
-            }
-
-            // -------------------------------------------------
-            // 7. REUTILIZAR TENTATIVA AINDA VÁLIDA
-            // -------------------------------------------------
-
-            if (
-                existingAttemptData &&
-                existingAttemptData.status === "pending" &&
-                existingAttemptData.level === level &&
-                existingAttemptData.uid === uid &&
-                existingAttemptData.expiresAt &&
-                existingAttemptData.expiresAt.toMillis() > now.toMillis()
-            ) {
-                return {
-                    attemptId: activeData.attemptId,
-                    expiresAt: existingAttemptData.expiresAt,
-                    examExpiresAt:
-                        existingAttemptData.examExpiresAt || null,
-                    durationSeconds:
-                        existingAttemptData.durationSeconds || null,
-                    reused: true
-                };
-            }
-
-            // -------------------------------------------------
-            // 8. ENCERRAR TENTATIVA ANTIGA
-            // -------------------------------------------------
-
-            if (existingAttemptData?.status === "pending") {
-                transaction.update(existingAttemptRef, {
-                    status: "expired",
-                    expiredAt: now,
-                    updatedAt: now
-                });
-            }
-
-            // -------------------------------------------------
-            // 9. CONTROLAR INTERVALO ENTRE TENTATIVAS
-            // -------------------------------------------------
-
-            const currentResult = results[level] || {};
-            const lastAttemptAt = currentResult.lastAttemptAt;
-
-            if (
-                lastAttemptAt &&
-                typeof lastAttemptAt.toMillis === "function"
-            ) {
-                const elapsed =
-                    now.toMillis() - lastAttemptAt.toMillis();
-
-                if (elapsed < cooldownMilliseconds) {
-                    const remainingMilliseconds =
-                        cooldownMilliseconds - elapsed;
-
-                    const remainingMinutes = Math.ceil(
-                        remainingMilliseconds / 60000
-                    );
-
-                    throw createError(
-                        429,
-                        `Aguarde ${remainingMinutes} minuto(s) antes de tentar novamente.`
-                    );
-                }
-            }
-
-            // -------------------------------------------------
-            // 10. CRIAR NOVA TENTATIVA
-            // -------------------------------------------------
-
-            const attemptId = createAttemptId();
-
-            const attemptRef = getAttemptRef(uid, attemptId);
-
-            const expiresAt = Timestamp.fromMillis(
-                now.toMillis() + validityMilliseconds
-            );
-
-            const durationSeconds =
-                CONFIG.examDurations[level];
-
-            const examExpiresAt = getExamExpiration(
-                level,
-                now
-            );
-
-            const attemptData = {
-                uid,
-                level,
-                attemptId,
-
-                status: "pending",
-
-                createdAt: now,
-                updatedAt: now,
-                expiresAt,
-
-                durationSeconds,
-                examExpiresAt,
-
-                version: 1
-            };
-
-            transaction.set(attemptRef, attemptData);
-
-            transaction.set(activeRef, {
-                uid,
-                level,
-                attemptId,
-
-                createdAt: now,
-                expiresAt,
-
-                status: "pending"
-            });
-
-            return {
-                attemptId,
-                expiresAt,
-                examExpiresAt,
-                durationSeconds,
-                reused: false
-            };
-        });
+        const nexusEligible =
+            calculateNexusEligibility(status);
 
         // -------------------------------------------------
-        // 11. RESPOSTA
+        // 5. PROGRESSO GERAL
+        // -------------------------------------------------
+
+        const completedCount = [
+            status.iniciante.passed,
+            status.intermediario.passed,
+            status.conduta.completed &&
+                status.conduta.reviewStatus === "approved",
+            status.perfil.completed &&
+                status.perfil.passed
+        ].filter(Boolean).length;
+
+        const progress = {
+            completedCount,
+            totalSteps: 4,
+
+            percentage: Math.round(
+                (completedCount / 4) * 100
+            )
+        };
+
+        // -------------------------------------------------
+        // 6. RESPOSTA
         // -------------------------------------------------
 
         return send(res, 200, {
             success: true,
 
-            attemptId: result.attemptId,
+            status,
 
-            expiresAt: toIso(result.expiresAt),
+            nexusEligible,
 
-            examExpiresAt: toIso(
-                result.examExpiresAt
-            ),
-
-            durationSeconds: result.durationSeconds,
-
-            validityMinutes: CONFIG.validityMinutes,
-
-            reused: result.reused
+            progress
         });
 
     } catch (error) {
@@ -554,7 +355,7 @@ export default async function handler(req, res) {
 
         if (status >= 500) {
             console.error(
-                "[start-test] Erro:",
+                "[test-status] Erro:",
                 error
             );
         }
@@ -562,7 +363,7 @@ export default async function handler(req, res) {
         return send(res, status, {
             success: false,
             message: status >= 500
-                ? "Não foi possível iniciar a avaliação."
+                ? "Não foi possível consultar seu progresso."
                 : error.message
         });
     }
