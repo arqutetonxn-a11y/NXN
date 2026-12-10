@@ -1,23 +1,18 @@
 
 /* =========================================================
-   CYBER NEXIS — CENTRAL DE AVALIAÇÃO
+   CYBER NEXIS — SISTEMA DE AVALIAÇÕES
    Arquivo: js/tests.js
 
-   Etapas integradas:
-   N0 — Fundamentos
-   N1 — Competência técnica
-   Perfil — Perfil de habilidades
+   - N0: Fundamentos
+   - N1: Competência técnica
+   - N2: Conduta e responsabilidade
+   - Perfil: Classificação de interesses
+   - NEXUS: Acesso conforme status oficial do servidor
 
-   Integrações:
-   - Firebase Authentication
-   - /api/start-test
-   - /api/submit-test
-   - /api/test-status
-
-   Segurança:
-   - A correção oficial é feita no servidor.
-   - O navegador não decide aprovação oficial.
-   - O progresso local não libera o NEXUS.
+   IMPORTANTE:
+   - Não contém gabaritos de N0/N1.
+   - Não corrige avaliações no navegador.
+   - Não libera NEXUS usando localStorage.
 ========================================================= */
 
 (() => {
@@ -29,425 +24,490 @@
 
     window.__CYBER_NEXIS_TESTS_INITIALIZED__ = true;
 
-
-    /* =====================================================
-       CONFIGURAÇÕES
-    ===================================================== */
+    // =====================================================
+    // CONFIGURAÇÕES
+    // =====================================================
 
     const CONFIG = {
-        passingScore: 70,
-
-        timerMinutes: {
-            iniciante: 0,
-            intermediario: 25
-        },
-
-        api: {
+        endpoints: {
             start: "/api/start-test",
             submit: "/api/submit-test",
             status: "/api/test-status"
         },
 
-        storage: {
-            iniciante: "cyberNexis_iniciante_passed",
-            intermediario: "cyberNexis_intermediario_passed",
-            perfil: "cyberNexis_profile_completed",
+        passingScore: 70,
+        intermediateDuration: 20 * 60,
 
-            inicianteResult: "cyberNexis_iniciante_result",
-            intermediarioResult: "cyberNexis_intermediario_result",
-            perfilResult: "cyberNexis_profile_result"
-        }
+        levels: [
+            "iniciante",
+            "intermediario",
+            "conduta",
+            "perfil"
+        ]
     };
 
+    // =====================================================
+    // BANCO N0 — FUNDAMENTOS
+    // =====================================================
 
-    /* =====================================================
-       BANCO DE QUESTÕES — N0
-       8 questões
-    ===================================================== */
-
-    const QUESTIONS_N0 = [
+    const beginnerQuestions = [
         {
-            question: "Qual é a função principal de um endereço IP?",
+            question: "Qual é a principal função de um endereço IP?",
             options: [
-                "Armazenar arquivos de um computador.",
-                "Identificar uma interface em uma rede para permitir comunicação.",
-                "Criptografar automaticamente todos os dados.",
-                "Bloquear qualquer conexão externa."
+                "Armazenar arquivos do computador.",
+                "Identificar uma interface em uma rede para permitir a comunicação.",
+                "Bloquear automaticamente todos os ataques.",
+                "Substituir o sistema operacional."
             ]
         },
-
         {
-            question: "Qual prática ajuda a proteger uma conta digital?",
+            question: "Qual prática ajuda a proteger suas contas?",
             options: [
-                "Usar a mesma senha em todos os serviços.",
-                "Compartilhar a senha com pessoas de confiança.",
-                "Usar senhas únicas, um gerenciador e autenticação multifator.",
-                "Desativar todas as opções de segurança."
+                "Utilizar a mesma senha em todos os serviços.",
+                "Compartilhar senhas com pessoas de confiança.",
+                "Utilizar senhas únicas, gerenciador de senhas e autenticação multifator.",
+                "Desativar todas as verificações de segurança."
             ]
         },
-
         {
-            question: "Você recebe uma mensagem suspeita solicitando seus dados. O que deve fazer?",
+            question: "Você recebe um e-mail suspeito solicitando sua senha. O que deve fazer?",
             options: [
+                "Responder informando a senha.",
                 "Abrir imediatamente o link recebido.",
-                "Responder informando seus dados para confirmar a identidade.",
-                "Encaminhar a mensagem para todos os contatos.",
-                "Verificar a solicitação por um canal oficial, sem clicar no link suspeito."
+                "Encaminhar o e-mail para todos os contatos.",
+                "Não clicar e verificar a solicitação por um canal oficial."
             ]
         },
-
         {
-            question: "Ao encontrar um erro enquanto aprende uma ferramenta técnica, qual é a atitude mais adequada?",
+            question: "Ao encontrar um erro durante um exercício de programação, qual é a melhor atitude?",
             options: [
-                "Tentar comandos aleatórios em sistemas reais.",
-                "Consultar a documentação, entender o erro e praticar em ambiente seguro.",
+                "Consultar a documentação, compreender o erro e praticar em ambiente seguro.",
+                "Apagar todos os arquivos do projeto.",
                 "Ignorar o erro e continuar sem verificar.",
-                "Executar qualquer solução encontrada na internet."
+                "Executar qualquer comando encontrado na internet."
             ]
         },
-
         {
-            question: "Durante uma pesquisa, você identifica uma possível vulnerabilidade em um sistema sem autorização para testá-lo. O que fazer?",
+            question: "Você identifica uma vulnerabilidade em um sistema que não possui autorização para testar. O que deve fazer?",
             options: [
-                "Explorar a falha para descobrir até onde consegue chegar.",
-                "Tentar acessar dados para confirmar a vulnerabilidade.",
-                "Não realizar testes e comunicar a descoberta por um canal apropriado.",
-                "Publicar imediatamente os detalhes técnicos."
+                "Explorar a vulnerabilidade para descobrir até onde consegue chegar.",
+                "Copiar os dados para comprovar o problema.",
+                "Não realizar testes e procurar um canal apropriado para comunicar o possível problema.",
+                "Divulgar publicamente os detalhes técnicos."
             ]
         },
-
         {
-            question: "Você encontra dados pessoais que não são necessários para sua atividade. Como deve agir?",
+            question: "Durante uma atividade, você percebe que dados pessoais desnecessários estão disponíveis. Qual atitude é adequada?",
             options: [
-                "Copiar os dados para estudar depois.",
-                "Compartilhar os dados com a equipe inteira.",
+                "Copiar os dados para uso posterior.",
+                "Compartilhar os dados com colegas.",
                 "Guardar os dados em um dispositivo pessoal.",
-                "Evitar acessar, copiar ou compartilhar e seguir o procedimento adequado."
+                "Evitar acessar, copiar ou compartilhar os dados e seguir o procedimento adequado."
             ]
         },
-
         {
-            question: "Uma equipe solicita que você realize uma atividade fora do escopo autorizado. Qual é a melhor atitude?",
+            question: "Um integrante da equipe solicita que você execute uma atividade fora do escopo autorizado. Como agir?",
             options: [
-                "Realizar a atividade porque foi solicitada por um colega.",
-                "Verificar a autorização, não ultrapassar o escopo e pedir orientação.",
-                "Executar a atividade sem registrar o ocorrido.",
-                "Utilizar outra conta para evitar restrições."
+                "Verificar a autorização, não executar a atividade fora do escopo e solicitar orientação.",
+                "Executar porque o pedido veio de alguém da equipe.",
+                "Realizar a atividade sem registrar o ocorrido.",
+                "Usar outra conta para evitar rastreamento."
             ]
         },
-
         {
-            question: "Você percebe que cometeu um erro que pode afetar um sistema ou seus dados. O que fazer?",
+            question: "Você percebe que cometeu um erro que pode afetar um sistema ou seus dados. O que deve fazer?",
             options: [
                 "Apagar os registros para evitar problemas.",
-                "Continuar a atividade normalmente.",
-                "Interromper a ação prejudicial, comunicar o ocorrido e ajudar na contenção.",
-                "Esperar alguém perceber o problema."
+                "Interromper a ação prejudicial, comunicar o ocorrido e colaborar com a contenção.",
+                "Esconder o erro até alguém descobrir.",
+                "Continuar trabalhando normalmente."
             ]
         }
     ];
 
+    // =====================================================
+    // BANCO N1 — COMPETÊNCIA TÉCNICA
+    // =====================================================
 
-    /* =====================================================
-       BANCO DE QUESTÕES — N1
-       10 questões
-    ===================================================== */
-
-    const QUESTIONS_N1 = [
+    const intermediateQuestions = [
         {
-            question: "Um serviço funciona quando acessado pelo endereço IP, mas falha quando você utiliza o nome do domínio. O que deve investigar primeiro?",
+            question: "Um serviço responde normalmente pelo endereço IP, mas não pelo nome de domínio. Qual componente você deve investigar primeiro?",
             options: [
-                "A memória RAM do servidor.",
-                "A resolução DNS e a configuração de nomes.",
-                "A temperatura do processador.",
-                "A resolução da tela."
+                "Memória RAM.",
+                "Sistema de arquivos.",
+                "DNS e resolução de nomes.",
+                "Resolução da tela."
             ]
         },
-
         {
-            question: "Em um sistema Linux, determinado arquivo deve ser acessível somente pelo proprietário. Qual princípio deve orientar a configuração?",
+            question: "Em um sistema Linux, qual é a prática mais adequada para executar tarefas administrativas?",
             options: [
-                "Conceder permissões completas para todos.",
-                "Permitir acesso administrativo a todos os usuários.",
-                "Aplicar o princípio do menor privilégio.",
-                "Desativar as permissões do sistema."
+                "Utilizar sempre a conta root.",
+                "Aplicar o princípio do menor privilégio e elevar permissões somente quando necessário.",
+                "Desativar todas as permissões.",
+                "Compartilhar a conta administrativa."
             ]
         },
-
         {
-            question: "Uma aplicação recebe dados de usuários para realizar consultas ao banco de dados. Qual abordagem reduz o risco de SQL Injection?",
+            question: "Qual medida ajuda a prevenir SQL Injection em uma aplicação?",
             options: [
-                "Concatenar diretamente os dados recebidos na consulta.",
-                "Confiar em qualquer dado enviado pelo navegador.",
-                "Remover somente os espaços dos campos.",
-                "Utilizar consultas parametrizadas e validação adequada."
+                "Ocultar o formulário de login.",
+                "Desativar o banco de dados.",
+                "Permitir qualquer entrada do usuário.",
+                "Utilizar consultas parametrizadas e validar entradas."
             ]
         },
-
         {
-            question: "Uma aplicação exibe conteúdo enviado por usuários. Qual prática ajuda a reduzir o risco de XSS?",
+            question: "Qual medida ajuda a reduzir o risco de XSS em uma aplicação web?",
             options: [
-                "Permitir qualquer conteúdo sem tratamento.",
-                "Aplicar codificação de saída adequada ao contexto e sanitização quando necessária.",
-                "Desativar os registros de acesso.",
-                "Armazenar todo conteúdo como código executável."
+                "Codificar a saída conforme o contexto e tratar adequadamente entradas não confiáveis.",
+                "Exibir qualquer conteúdo recebido sem tratamento.",
+                "Armazenar todas as senhas em texto simples.",
+                "Desativar o HTTPS."
             ]
         },
-
         {
-            question: "Um sistema apresenta aumento repentino de falhas de autenticação. Qual deve ser o primeiro procedimento de análise?",
+            question: "Um sistema apresenta várias falhas de login. Qual deve ser sua primeira abordagem técnica?",
             options: [
-                "Apagar todos os registros.",
-                "Desativar permanentemente as contas.",
-                "Analisar logs, padrões, contexto e possíveis indicadores de abuso.",
-                "Ignorar os eventos até ocorrer uma invasão."
+                "Bloquear todos os usuários permanentemente.",
+                "Apagar os registros de autenticação.",
+                "Analisar logs, padrões, contexto e origem das tentativas.",
+                "Ignorar os eventos."
             ]
         },
-
         {
-            question: "Uma aplicação utiliza tokens para autenticação. Qual prática é adequada?",
+            question: "Qual é uma prática adequada para proteger tokens de autenticação?",
             options: [
-                "Compartilhar os tokens em mensagens públicas.",
-                "Proteger os tokens, validar sua utilização e estabelecer expiração e revogação.",
-                "Armazenar tokens sem proteção em qualquer local.",
-                "Utilizar um único token permanente para todos os usuários."
+                "Publicá-los no código-fonte.",
+                "Armazená-los e transmiti-los com segurança, validando expiração e revogação.",
+                "Compartilhá-los em grupos públicos.",
+                "Utilizar o mesmo token indefinidamente."
             ]
         },
-
         {
-            question: "Durante um incidente, há indícios de comprometimento de uma conta. Qual é a conduta mais adequada?",
+            question: "Você suspeita que uma conta foi comprometida. Qual é a conduta mais adequada?",
             options: [
-                "Preservar informações relevantes, avaliar o impacto, conter o incidente e comunicar os responsáveis.",
-                "Apagar os logs imediatamente.",
-                "Divulgar os dados da conta em grupos públicos.",
-                "Continuar utilizando a conta comprometida."
+                "Preservar evidências, avaliar o incidente, conter o risco e comunicar os responsáveis.",
+                "Apagar todos os logs imediatamente.",
+                "Ignorar o alerta até receber uma reclamação.",
+                "Divulgar os dados da conta para outros usuários."
             ]
         },
-
         {
-            question: "Qual prática melhora a capacidade de recuperação de um serviço após perda de dados?",
+            question: "O que torna uma estratégia de backup mais confiável?",
             options: [
                 "Manter uma única cópia no mesmo dispositivo.",
-                "Evitar testar os procedimentos de recuperação.",
-                "Desativar os registros de backup.",
-                "Manter backups protegidos e testar regularmente a restauração."
+                "Nunca testar a recuperação.",
+                "Deixar os backups acessíveis a qualquer pessoa.",
+                "Proteger as cópias e testar regularmente a restauração."
             ]
         },
-
         {
-            question: "Durante um teste autorizado, você encontra outro serviço que não está incluído no escopo. O que fazer?",
+            question: "Durante um teste autorizado, você encontra um serviço fora do escopo. O que deve fazer?",
             options: [
-                "Testar o serviço para aproveitar a oportunidade.",
-                "Interromper a atividade nesse serviço, registrar a descoberta e solicitar autorização.",
+                "Continuar porque o serviço está acessível.",
                 "Tentar obter acesso administrativo.",
-                "Ignorar os limites porque o teste já foi autorizado."
+                "Interromper a atividade, documentar a descoberta e solicitar autorização.",
+                "Compartilhar o endereço publicamente."
             ]
         },
-
         {
-            question: "Uma ferramenta apresenta um alerta de segurança, mas ainda não há evidências suficientes para confirmar o problema. Qual é a melhor atitude?",
+            question: "Um alerta de segurança apresenta evidências insuficientes para confirmar um incidente. Qual é a melhor atitude?",
             options: [
                 "Declarar imediatamente que houve invasão.",
-                "Ignorar o alerta.",
-                "Investigar o contexto, verificar evidências e documentar os resultados.",
-                "Apagar o alerta para evitar notificações."
+                "Investigar o contexto, buscar evidências adicionais e documentar a análise.",
+                "Excluir o alerta.",
+                "Ignorar todos os alertas semelhantes."
             ]
         }
     ];
 
+    // =====================================================
+    // BANCO N2 — CONDUTA E RESPONSABILIDADE
+    // =====================================================
 
-    /* =====================================================
-       PERFIL TÉCNICO
-       5 questões
-       Índices correspondem ao mapeamento do servidor:
-       0 = analista
-       1 = executor
-       2 = colaborador
-       3 = especialista
-    ===================================================== */
+    const conductQuestions = [
+        {
+            question: "Durante uma atividade autorizada, você percebe que um sistema está fora do escopo definido. Como deve agir?",
+            options: [
+                "Continuar para aproveitar a oportunidade.",
+                "Testar apenas algumas funções.",
+                "Respeitar o limite, registrar a descoberta e solicitar autorização.",
+                "Tentar acessar o sistema por outro caminho."
+            ]
+        },
+        {
+            question: "Você encontra informações pessoais que não são necessárias para sua atividade. O que deve fazer?",
+            options: [
+                "Copiar as informações para estudar.",
+                "Limitar o acesso e evitar divulgação ou armazenamento desnecessário.",
+                "Compartilhar com a equipe inteira.",
+                "Publicar um exemplo com os dados reais."
+            ]
+        },
+        {
+            question: "Um amigo pede informações internas de um projeto ao qual você tem acesso. Qual é a atitude correta?",
+            options: [
+                "Enviar apenas uma parte das informações.",
+                "Compartilhar se ele prometer sigilo.",
+                "Utilizar sua conta pessoal para enviar os arquivos.",
+                "Não divulgar informações internas e orientar a solicitação pelo canal adequado."
+            ]
+        },
+        {
+            question: "Você comete um erro durante uma atividade, mas ninguém percebeu ainda. Como deve agir?",
+            options: [
+                "Comunicar honestamente, avaliar o impacto e colaborar com a correção.",
+                "Esconder o ocorrido.",
+                "Apagar os registros.",
+                "Atribuir a responsabilidade a outra pessoa."
+            ]
+        },
+        {
+            question: "Um líder solicita que você ignore uma medida de segurança para terminar uma tarefa mais rápido. O que fazer?",
+            options: [
+                "Aceitar sem questionar.",
+                "Ignorar o procedimento e não registrar a decisão.",
+                "Explicar o risco, não executar a ação insegura e buscar orientação.",
+                "Transferir a tarefa para alguém sem avisar."
+            ]
+        },
+        {
+            question: "Você percebe um possível conflito de interesses em uma atividade. Qual atitude é adequada?",
+            options: [
+                "Esconder a situação.",
+                "Informar o conflito e afastar-se da decisão quando necessário.",
+                "Continuar sem comunicar ninguém.",
+                "Usar a situação para obter vantagem."
+            ]
+        },
+        {
+            question: "Um colega oferece permissões de acesso muito superiores às necessárias para sua função. O que deve fazer?",
+            options: [
+                "Aceitar todas as permissões.",
+                "Compartilhar as permissões com outros participantes.",
+                "Utilizar o acesso para atividades pessoais.",
+                "Solicitar apenas as permissões necessárias e comunicar o excesso de acesso."
+            ]
+        },
+        {
+            question: "Você discorda tecnicamente de uma decisão da equipe. Como deve agir?",
+            options: [
+                "Discutir com respeito, apresentar evidências e seguir os procedimentos de decisão.",
+                "Desrespeitar os colegas.",
+                "Sabotar a decisão sem comunicar ninguém.",
+                "Divulgar informações internas para provar seu ponto."
+            ]
+        },
+        {
+            question: "Você observa uma possível violação de segurança cometida por outro participante. O que fazer?",
+            options: [
+                "Expor a pessoa publicamente.",
+                "Ignorar a situação.",
+                "Registrar somente as informações relevantes e comunicar pelo canal apropriado.",
+                "Tentar aplicar uma punição por conta própria."
+            ]
+        },
+        {
+            question: "Você considera um procedimento de segurança inconveniente ou pouco eficiente. Qual é a melhor atitude?",
+            options: [
+                "Ignorá-lo imediatamente.",
+                "Propor uma melhoria pelos canais adequados e seguir o procedimento até que uma mudança seja aprovada.",
+                "Alterá-lo sem autorização.",
+                "Orientar os demais a descumpri-lo."
+            ]
+        }
+    ];
 
-    const PROFILE_QUESTIONS = [
+    // =====================================================
+    // BANCO DE PERFIL
+    // =====================================================
+
+    const profileQuestions = [
         {
             question: "Qual atividade mais desperta seu interesse?",
             options: [
                 "Investigar problemas e analisar evidências.",
-                "Executar atividades técnicas em laboratórios autorizados.",
-                "Organizar informações e colaborar com equipes.",
-                "Estudar profundamente tecnologias e fundamentos."
+                "Construir, configurar e testar soluções.",
+                "Compartilhar conhecimento e colaborar com equipes.",
+                "Aprofundar conhecimentos técnicos e pesquisar tecnologias."
             ]
         },
-
         {
-            question: "Diante de um problema técnico, qual seria sua primeira contribuição?",
+            question: "Diante de um problema técnico complexo, você prefere:",
             options: [
-                "Investigar as causas e reunir evidências.",
-                "Reproduzir o problema em um ambiente controlado.",
-                "Documentar o problema e organizar a comunicação.",
-                "Estudar os mecanismos envolvidos em profundidade."
+                "Investigar causas e reunir informações.",
+                "Criar uma solução e testar seu funcionamento.",
+                "Conversar com a equipe e organizar as contribuições.",
+                "Estudar conceitos avançados e pesquisar alternativas."
             ]
         },
-
         {
-            question: "Qual atividade você gostaria de desenvolver mais?",
+            question: "Qual projeto você gostaria de desenvolver?",
             options: [
-                "Análise de incidentes e investigação.",
-                "Prática técnica e execução de tarefas autorizadas.",
-                "Documentação, planejamento e trabalho em equipe.",
-                "Pesquisa e aprofundamento tecnológico."
+                "Uma ferramenta de análise e monitoramento.",
+                "Um sistema ou aplicação funcional.",
+                "Uma plataforma de aprendizado colaborativo.",
+                "Uma pesquisa ou solução técnica avançada."
             ]
         },
-
         {
-            question: "Em um projeto coletivo, qual papel combina mais com você?",
+            question: "Qual habilidade você deseja desenvolver mais?",
             options: [
-                "Analisar informações e ajudar a tomar decisões.",
-                "Executar tarefas técnicas dentro do planejamento.",
-                "Facilitar a comunicação e a organização.",
-                "Pesquisar soluções e aprofundar os conhecimentos."
+                "Investigação, análise e interpretação.",
+                "Execução técnica e desenvolvimento.",
+                "Comunicação, documentação e trabalho em equipe.",
+                "Pesquisa, arquitetura e conhecimento especializado."
             ]
         },
-
         {
-            question: "Qual resultado mais representa sua motivação?",
+            question: "Em uma equipe de tecnologia, qual contribuição combina mais com você?",
             options: [
-                "Compreender o que aconteceu e por quê.",
-                "Construir, testar e colocar soluções autorizadas em prática.",
-                "Ajudar pessoas e equipes a trabalharem melhor.",
-                "Descobrir novos conhecimentos e aperfeiçoar tecnologias."
+                "Analisar cenários e identificar problemas.",
+                "Implementar e testar soluções autorizadas.",
+                "Organizar atividades e compartilhar conhecimento.",
+                "Investigar tecnologias e aprofundar soluções complexas."
             ]
         }
     ];
 
-
-    /* =====================================================
-       DESCRIÇÕES DOS PERFIS
-    ===================================================== */
-
-    const PROFILE_DESCRIPTIONS = {
+    const profileDescriptions = {
         analista: {
             title: "ANALISTA",
             description:
-                "Seu perfil demonstra maior afinidade com investigação, " +
-                "análise de informações, identificação de problemas e " +
-                "organização de evidências."
+                "Seu perfil demonstra interesse em investigação, análise de evidências, interpretação de informações e identificação de problemas."
         },
 
         executor: {
             title: "EXECUTOR",
             description:
-                "Seu perfil demonstra maior afinidade com atividades " +
-                "práticas, laboratórios, execução técnica e testes " +
-                "realizados dentro de ambientes autorizados."
+                "Seu perfil demonstra interesse em desenvolvimento, implementação, configuração e testes realizados em ambientes autorizados."
         },
 
         colaborador: {
             title: "COLABORADOR",
             description:
-                "Seu perfil demonstra maior afinidade com documentação, " +
-                "comunicação, organização e colaboração em equipe."
+                "Seu perfil demonstra interesse em documentação, comunicação, organização e colaboração em equipes."
         },
 
         especialista: {
             title: "ESPECIALISTA",
             description:
-                "Seu perfil demonstra maior afinidade com pesquisa, " +
-                "aprofundamento técnico, fundamentos e inovação."
+                "Seu perfil demonstra interesse em pesquisa, fundamentos técnicos avançados, arquitetura e aprofundamento tecnológico."
         }
     };
 
-
-    /* =====================================================
-       ESTADO
-    ===================================================== */
+    // =====================================================
+    // ESTADO
+    // =====================================================
 
     const state = {
-        initialized: false,
+        status: null,
 
         currentLevel: null,
-        questions: [],
-        currentQuestion: 0,
-        answers: [],
+        currentQuestions: [],
+        currentAnswers: [],
+
+        currentIndex: 0,
 
         attemptId: null,
 
-        timer: null,
-        remainingSeconds: 0,
-        timedOut: false,
+        examExpiresAt: null,
+        timerInterval: null,
 
+        selectedAnswer: null,
         submitting: false,
-
-        status: {
-            iniciante: {
-                passed: false,
-                completed: false
-            },
-
-            intermediario: {
-                passed: false,
-                completed: false
-            },
-
-            conduta: {
-                completed: false,
-                passed: false,
-                reviewStatus: "not_started"
-            },
-
-            perfil: {
-                completed: false,
-                passed: false,
-                profile: null
-            },
-
-            nexusEligible: false
-        }
+        starting: false
     };
 
+    // =====================================================
+    // ELEMENTOS DOM
+    // =====================================================
 
-    /* =====================================================
-       ELEMENTOS
-    ===================================================== */
+    const $ = (selector, parent = document) =>
+        parent.querySelector(selector);
 
-    const $ = (id) => document.getElementById(id);
+    const $$ = (selector, parent = document) =>
+        Array.from(parent.querySelectorAll(selector));
 
-    const selectionSection = document.querySelector(
-        ".test-selection-section"
-    );
+    const elements = {
+        selection: $("#testSelection"),
+        panel: $("#testPanel"),
+        result: $("#testResult"),
 
+        profilePanel: $("#profileTest"),
+        profileResult: $("#profileResult"),
 
-    /* =====================================================
-       UTILIDADES
-    ===================================================== */
+        backButton: $("#backToTests"),
 
-    function setVisible(element, visible) {
-        if (!element) return;
+        currentLevel: $("#currentTestLevel"),
+        questionCounter: $("#questionCounter"),
 
-        element.classList.toggle("hidden", !visible);
-        element.hidden = !visible;
-        element.setAttribute("aria-hidden", String(!visible));
-    }
+        timer: $("#testTimer"),
+        timerValue: $("#testTimerValue"),
 
+        progressBar: $("#testProgressBar"),
 
-    function showMessage(message) {
-        const feedback = $("answerFeedback");
+        questionText: $("#questionText"),
+        answerOptions: $("#answerOptions"),
+        answerFeedback: $("#answerFeedback"),
+        nextQuestion: $("#nextQuestion"),
 
-        if (feedback) {
-            feedback.textContent = message;
-            feedback.setAttribute("role", "status");
-        } else {
-            window.alert(message);
+        resultIcon: $("#resultIcon"),
+        resultTitle: $("#resultTitle"),
+        resultText: $("#resultText"),
+        scoreValue: $("#scoreValue"),
+        resultActions: $("#resultActions"),
+
+        profileQuestions: $("#profileQuestions"),
+        finishProfile: $("#finishProfile"),
+
+        profileTitle: $("#profileTitle"),
+        profileDescription: $("#profileDescription"),
+
+        secretAccess: $("#secretAccess"),
+        nexusButton: $("#nexusCardButton"),
+
+        progressText: $("#assessmentProgressText"),
+        progressFill: $("#assessmentProgressFill")
+    };
+
+    // =====================================================
+    // UTILITÁRIOS DE INTERFACE
+    // =====================================================
+
+    function show(element) {
+        if (element) {
+            element.hidden = false;
+            element.style.display = "";
         }
     }
 
-
-    function saveLocal(key, value) {
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-        } catch (error) {
-            console.warn("Não foi possível salvar o resultado local.", error);
+    function hide(element) {
+        if (element) {
+            element.hidden = true;
+            element.style.display = "none";
         }
     }
 
+    function setMessage(element, message) {
+        if (element) {
+            element.textContent = message;
+        }
+    }
+
+    function shuffle(array) {
+        const result = [...array];
+
+        for (let i = result.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+
+            [result[i], result[j]] =
+                [result[j], result[i]];
+        }
+
+        return result;
+    }
 
     function formatTime(seconds) {
         const minutes = Math.floor(seconds / 60);
@@ -460,82 +520,95 @@
         );
     }
 
-
-    function getLevelName(level) {
-        const names = {
-            iniciante: "N0 — FUNDAMENTOS",
-            intermediario: "N1 — COMPETÊNCIA TÉCNICA",
-            perfil: "PERFIL TÉCNICO"
-        };
-
-        return names[level] || "AVALIAÇÃO";
+    function stopTimer() {
+        if (state.timerInterval) {
+            clearInterval(state.timerInterval);
+            state.timerInterval = null;
+        }
     }
 
+    function clearCurrentAttempt() {
+        stopTimer();
 
-    function shuffle(array) {
-        const result = [...array];
+        state.currentLevel = null;
+        state.currentQuestions = [];
+        state.currentAnswers = [];
 
-        for (let i = result.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+        state.currentIndex = 0;
+        state.attemptId = null;
 
-            [result[i], result[j]] = [result[j], result[i]];
-        }
+        state.examExpiresAt = null;
 
-        return result;
+        state.selectedAnswer = null;
+        state.submitting = false;
+        state.starting = false;
     }
 
+    function showSelection() {
+        hide(elements.panel);
+        hide(elements.result);
+        hide(elements.profilePanel);
+        hide(elements.profileResult);
 
-    /* =====================================================
-       AUTENTICAÇÃO FIREBASE
-    ===================================================== */
+        show(elements.selection);
 
-    async function getAuthToken() {
-        const auth = window.CyberNexisAuth;
+        clearCurrentAttempt();
+        refreshOfficialStatus();
+    }
 
-        if (!auth) {
-            throw new Error(
-                "Sistema de autenticação ainda não foi carregado."
-            );
-        }
+    // =====================================================
+    // AUTENTICAÇÃO
+    // =====================================================
 
-        if (typeof auth.waitForAuthReady === "function") {
-            await auth.waitForAuthReady();
-        }
-
-        if (typeof auth.isLoggedIn === "function") {
-            if (!auth.isLoggedIn()) {
-                throw new Error(
-                    "Entre na sua conta para realizar a avaliação."
-                );
+    async function getAuthService() {
+        for (let i = 0; i < 50; i++) {
+            if (
+                window.CyberNexisAuth &&
+                typeof window.CyberNexisAuth.waitForAuthReady === "function"
+            ) {
+                return window.CyberNexisAuth;
             }
-        }
 
-        if (typeof auth.getIdToken !== "function") {
-            throw new Error(
-                "Não foi possível obter a autenticação."
+            await new Promise(resolve =>
+                setTimeout(resolve, 100)
             );
         }
 
-        const token = await auth.getIdToken();
+        throw new Error(
+            "O serviço de autenticação não foi carregado."
+        );
+    }
+
+    async function getToken() {
+        const authService = await getAuthService();
+
+        await authService.waitForAuthReady();
+
+        if (!authService.isLoggedIn()) {
+            throw new Error(
+                "Você precisa entrar na sua conta para continuar."
+            );
+        }
+
+        const token = await authService.getIdToken();
 
         if (!token) {
             throw new Error(
-                "Sessão inválida. Entre novamente."
+                "Não foi possível validar sua sessão."
             );
         }
 
         return token;
     }
 
+    // =====================================================
+    // COMUNICAÇÃO COM AS APIs
+    // =====================================================
 
-    /* =====================================================
-       REQUISIÇÕES À API
-    ===================================================== */
+    async function apiRequest(endpoint, body) {
+        const token = await getToken();
 
-    async function apiRequest(url, body = {}) {
-        const token = await getAuthToken();
-
-        const response = await fetch(url, {
+        const response = await fetch(endpoint, {
             method: "POST",
 
             headers: {
@@ -543,8 +616,9 @@
                 "Authorization": `Bearer ${token}`
             },
 
-            body: JSON.stringify(body),
-            cache: "no-store"
+            cache: "no-store",
+
+            body: JSON.stringify(body || {})
         });
 
         let data;
@@ -557,1019 +631,971 @@
             );
         }
 
-        if (!response.ok || data.success === false) {
-            const error = new Error(
+        if (!response.ok || data.success !== true) {
+            throw new Error(
                 data.message ||
-                data.error ||
                 "Não foi possível concluir a operação."
             );
-
-            error.status = response.status;
-            error.data = data;
-
-            throw error;
         }
 
         return data;
     }
 
-
-    /* =====================================================
-       CONSULTAR STATUS OFICIAL
-    ===================================================== */
+    // =====================================================
+    // CONSULTA DO STATUS OFICIAL
+    // =====================================================
 
     async function refreshOfficialStatus() {
         try {
-            const data = await apiRequest(CONFIG.api.status);
+            const data = await apiRequest(
+                CONFIG.endpoints.status,
+                {}
+            );
 
-            if (!data.status) {
-                throw new Error(
-                    "O servidor não retornou o progresso."
-                );
-            }
+            state.status = data.status;
 
-            state.status = {
-                ...state.status,
-                ...data.status,
+            updateTestCards();
+            updateProgress();
+            updateNexusAccess(data.nexusEligible === true);
 
-                nexusEligible:
-                    data.nexusEligible === true
-            };
-
-            updateSelectionCards();
-            updateNexusCard();
-
-            return true;
+            return data;
 
         } catch (error) {
-            console.warn(
-                "Não foi possível atualizar o progresso oficial:",
-                error.message
+            console.error(
+                "[CYBER NEXIS] Erro ao consultar status:",
+                error
             );
 
-            // Em caso de falha, não confiar em dados locais
-            // para liberar novas etapas ou o NEXUS.
-            state.status.nexusEligible = false;
+            state.status = null;
 
-            updateNexusCard();
+            updateTestCards();
+            updateNexusAccess(false);
 
-            return false;
+            return null;
         }
     }
 
+    // =====================================================
+    // PROGRESSO VISUAL
+    // =====================================================
 
-    /* =====================================================
-       CARTÕES DE SELEÇÃO
-    ===================================================== */
-
-    function updateCard(level, unlocked, completed) {
-        const card = document.querySelector(
-            `[data-level="${level}"]`
-        );
-
-        const button = document.querySelector(
-            `.test-start-button[data-test="${level}"]`
-        );
-
-        if (!card || !button) return;
-
-        card.classList.toggle("locked", !unlocked);
-        card.classList.toggle("available", unlocked && !completed);
-        card.classList.toggle("completed", completed);
-
-        const status = card.querySelector(
-            ".test-level-status"
-        );
-
-        if (status) {
-            status.textContent = completed
-                ? "CONCLUÍDO"
-                : unlocked
-                    ? "DISPONÍVEL"
-                    : "BLOQUEADO";
-        }
-
-        button.disabled = !unlocked;
-
-        if (completed) {
-            button.textContent = "Refazer avaliação";
-        } else if (unlocked) {
-            button.textContent = "Iniciar avaliação";
-        } else {
-            button.textContent = "Etapa anterior necessária";
-        }
-    }
-
-
-    function updateSelectionCards() {
-        const n0Passed =
-            state.status.iniciante?.passed === true;
-
-        const n1Passed =
-            state.status.intermediario?.passed === true;
-
-        const conductApproved =
-            state.status.conduta?.completed === true &&
-            state.status.conduta?.passed === true &&
-            state.status.conduta?.reviewStatus === "approved";
-
-        const profileCompleted =
-            state.status.perfil?.completed === true;
-
-        updateCard(
-            "iniciante",
-            true,
-            n0Passed
-        );
-
-        updateCard(
-            "intermediario",
-            n0Passed,
-            n1Passed
-        );
-
-        // O HTML atual chama esta etapa de N2,
-        // mas o backend identifica o Perfil como "perfil".
-        // O servidor exige revisão N2 aprovada antes dela.
-        updateCard(
-            "perfil",
-            n1Passed && conductApproved,
-            profileCompleted
-        );
-    }
-
-
-    /* =====================================================
-       CARTÃO NEXUS
-    ===================================================== */
-
-    function updateNexusCard() {
-        const button = $("nexusCardButton");
-
-        const card = document.querySelector(
-            '[data-level="nexus"]'
-        );
-
-        if (!button) return;
-
-        const eligible =
-            state.status.nexusEligible === true;
-
-        button.setAttribute(
-            "aria-disabled",
-            String(!eligible)
-        );
-
-        button.classList.toggle(
-            "disabled",
-            !eligible
-        );
-
-        if (card) {
-            card.classList.toggle(
-                "locked",
-                !eligible
+    function updateProgress() {
+        if (!state.status) {
+            setMessage(
+                elements.progressText,
+                "Progresso aguardando verificação"
             );
 
-            card.classList.toggle(
-                "unlocked",
-                eligible
-            );
-        }
-
-        button.textContent = eligible
-            ? "Verificar acesso"
-            : "Requisitos pendentes";
-    }
-
-
-    /* =====================================================
-       INICIAR UMA AVALIAÇÃO
-    ===================================================== */
-
-    async function startSelectedTest(level) {
-        if (
-            level !== "iniciante" &&
-            level !== "intermediario"
-        ) {
-            return;
-        }
-
-        const button = document.querySelector(
-            `.test-start-button[data-test="${level}"]`
-        );
-
-        if (button) {
-            button.disabled = true;
-            button.textContent = "Iniciando...";
-        }
-
-        try {
-            await refreshOfficialStatus();
-
-            if (
-                level === "intermediario" &&
-                state.status.iniciante.passed !== true
-            ) {
-                throw new Error(
-                    "Você precisa ser aprovado no N0 antes de iniciar o N1."
-                );
+            if (elements.progressFill) {
+                elements.progressFill.style.width = "0%";
             }
-
-            const result = await apiRequest(
-                CONFIG.api.start,
-                { level }
-            );
-
-            if (!result.attemptId) {
-                throw new Error(
-                    "O servidor não forneceu um identificador de tentativa."
-                );
-            }
-
-            state.currentLevel = level;
-            state.attemptId = result.attemptId;
-            state.currentQuestion = 0;
-            state.timedOut = false;
-            state.submitting = false;
-
-            state.questions = [...(
-                level === "iniciante"
-                    ? QUESTIONS_N0
-                    : QUESTIONS_N1
-            )];
-
-            state.answers = Array(
-                state.questions.length
-            ).fill(null);
-
-            openExamPanel();
-
-            renderQuestion();
-
-            if (level === "intermediario") {
-                startTimer(
-                    CONFIG.timerMinutes.intermediario * 60
-                );
-            }
-
-        } catch (error) {
-            showMessage(error.message);
-
-            if (button) {
-                button.disabled = false;
-                button.textContent = "Iniciar avaliação";
-            }
-        }
-    }
-
-
-    /* =====================================================
-       ABRIR E FECHAR PAINÉIS
-    ===================================================== */
-
-    function openExamPanel() {
-        setVisible(selectionSection, false);
-        setVisible($("testPanel"), true);
-        setVisible($("testResult"), false);
-        setVisible($("profileTest"), false);
-        setVisible($("profileResult"), false);
-
-        if ($("currentTestLevel")) {
-            $("currentTestLevel").textContent =
-                getLevelName(state.currentLevel);
-        }
-
-        window.scrollTo({
-            top: $("testPanel")?.offsetTop || 0,
-            behavior: "smooth"
-        });
-    }
-
-
-    function backToSelection() {
-        stopTimer();
-
-        state.currentLevel = null;
-        state.questions = [];
-        state.answers = [];
-        state.attemptId = null;
-        state.submitting = false;
-
-        setVisible($("testPanel"), false);
-        setVisible($("testResult"), false);
-        setVisible($("profileTest"), false);
-        setVisible($("profileResult"), false);
-
-        setVisible(selectionSection, true);
-
-        refreshOfficialStatus();
-
-        window.scrollTo({
-            top: selectionSection?.offsetTop || 0,
-            behavior: "smooth"
-        });
-    }
-
-
-    /* =====================================================
-       RENDERIZAR QUESTÃO
-    ===================================================== */
-
-    function renderQuestion() {
-        const question = state.questions[
-            state.currentQuestion
-        ];
-
-        if (!question) return;
-
-        const total = state.questions.length;
-        const current = state.currentQuestion + 1;
-
-        if ($("questionCounter")) {
-            $("questionCounter").textContent =
-                `${String(current).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
-        }
-
-        if ($("questionText")) {
-            $("questionText").textContent =
-                question.question;
-        }
-
-        if ($("testProgressBar")) {
-            $("testProgressBar").style.width =
-                `${(current / total) * 100}%`;
-        }
-
-        if ($("answerFeedback")) {
-            $("answerFeedback").textContent =
-                "Selecione uma alternativa.";
-        }
-
-        const container = $("answerOptions");
-
-        if (!container) return;
-
-        container.innerHTML = "";
-
-        question.options.forEach((option, index) => {
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.className = "answer-option";
-            button.textContent = option;
-
-            button.setAttribute(
-                "aria-pressed",
-                String(state.answers[state.currentQuestion] === index)
-            );
-
-            if (state.answers[state.currentQuestion] === index) {
-                button.classList.add("selected");
-            }
-
-            button.addEventListener("click", () => {
-                selectAnswer(index);
-            });
-
-            container.appendChild(button);
-        });
-
-        const nextButton = $("nextQuestion");
-
-        if (nextButton) {
-            nextButton.disabled =
-                state.answers[state.currentQuestion] === null;
-
-            nextButton.textContent =
-                current === total
-                    ? "Enviar avaliação"
-                    : "Próxima questão →";
-        }
-    }
-
-
-    /* =====================================================
-       SELECIONAR RESPOSTA
-    ===================================================== */
-
-    function selectAnswer(index) {
-        if (state.submitting || state.timedOut) return;
-
-        state.answers[state.currentQuestion] = index;
-
-        const options = document.querySelectorAll(
-            "#answerOptions .answer-option"
-        );
-
-        options.forEach((option, optionIndex) => {
-            const selected = optionIndex === index;
-
-            option.classList.toggle(
-                "selected",
-                selected
-            );
-
-            option.setAttribute(
-                "aria-pressed",
-                String(selected)
-            );
-        });
-
-        if ($("answerFeedback")) {
-            $("answerFeedback").textContent =
-                "Resposta selecionada.";
-        }
-
-        if ($("nextQuestion")) {
-            $("nextQuestion").disabled = false;
-        }
-    }
-
-
-    /* =====================================================
-       PRÓXIMA QUESTÃO
-    ===================================================== */
-
-    function nextQuestion() {
-        if (state.submitting) return;
-
-        if (
-            state.answers[state.currentQuestion] === null &&
-            !state.timedOut
-        ) {
-            showMessage(
-                "Selecione uma alternativa antes de continuar."
-            );
 
             return;
         }
 
-        if (
-            state.currentQuestion <
-            state.questions.length - 1
-        ) {
-            state.currentQuestion++;
-            renderQuestion();
+        const completed = [
+            state.status.iniciante?.passed === true,
 
-            return;
-        }
+            state.status.intermediario?.passed === true,
 
-        submitCurrentTest();
-    }
+            state.status.conduta?.reviewStatus === "approved" &&
+            state.status.conduta?.passed === true,
 
+            state.status.perfil?.completed === true &&
+            state.status.perfil?.passed === true
+        ].filter(Boolean).length;
 
-    /* =====================================================
-       CRONÔMETRO
-    ===================================================== */
+        const percentage = Math.round(
+            completed / 4 * 100
+        );
 
-    function startTimer(seconds) {
-        stopTimer();
+        setMessage(
+            elements.progressText,
+            `${completed} de 4 etapas concluídas`
+        );
 
-        state.remainingSeconds = seconds;
-
-        setVisible($("testTimer"), true);
-
-        updateTimerDisplay();
-
-        state.timer = window.setInterval(() => {
-            state.remainingSeconds--;
-
-            updateTimerDisplay();
-
-            if (state.remainingSeconds <= 0) {
-                stopTimer();
-
-                state.timedOut = true;
-
-                submitCurrentTest(true);
-            }
-        }, 1000);
-    }
-
-
-    function updateTimerDisplay() {
-        if ($("testTimerValue")) {
-            $("testTimerValue").textContent =
-                formatTime(state.remainingSeconds);
-        }
-
-        const timer = $("testTimer");
-
-        if (timer) {
-            timer.classList.toggle(
-                "timer-warning",
-                state.remainingSeconds <= 60
-            );
-        }
-    }
-
-
-    function stopTimer() {
-        if (state.timer !== null) {
-            window.clearInterval(state.timer);
-            state.timer = null;
-        }
-    }
-
-
-    /* =====================================================
-       ENVIAR AVALIAÇÃO AO SERVIDOR
-    ===================================================== */
-
-    async function submitCurrentTest(timedOut = false) {
-        if (state.submitting) return;
-
-        if (!state.attemptId || !state.currentLevel) {
-            showMessage(
-                "Não foi possível identificar esta tentativa."
-            );
-
-            return;
-        }
-
-        state.submitting = true;
-
-        stopTimer();
-
-        if ($("nextQuestion")) {
-            $("nextQuestion").disabled = true;
-            $("nextQuestion").textContent = "Enviando...";
-        }
-
-        const answers = [...state.answers];
-
-        if (timedOut) {
-            state.timedOut = true;
-        }
-
-        try {
-            const result = await apiRequest(
-                CONFIG.api.submit,
-                {
-                    level: state.currentLevel,
-                    attemptId: state.attemptId,
-                    answers,
-                    timedOut: state.timedOut
-                }
-            );
-
-            state.submitting = false;
-
-            state.attemptId = null;
-
-            await refreshOfficialStatus();
-
-            showExamResult(result);
-
-        } catch (error) {
-            state.submitting = false;
-
-            showMessage(error.message);
-
-            if ($("nextQuestion")) {
-                $("nextQuestion").disabled = false;
-                $("nextQuestion").textContent =
-                    "Tentar enviar novamente";
-            }
-        }
-    }
-
-
-    /* =====================================================
-       RESULTADO N0 / N1
-    ===================================================== */
-
-    function showExamResult(result) {
-        setVisible($("testPanel"), false);
-        setVisible($("testResult"), true);
-
-        const passed =
-            result.passed === true ||
-            result.attemptPassed === true;
-
-        const percentage =
-            Number(result.percentage) || 0;
-
-        if ($("resultIcon")) {
-            $("resultIcon").textContent =
-                passed ? "✓" : "!";
-        }
-
-        if ($("resultTitle")) {
-            $("resultTitle").textContent =
-                passed
-                    ? "Etapa concluída"
-                    : "Avaliação não aprovada";
-        }
-
-        if ($("resultText")) {
-            $("resultText").textContent =
-                passed
-                    ? "Você alcançou o resultado necessário nesta etapa. A aprovação oficial foi registrada pelo servidor."
-                    : "Você ainda não atingiu a pontuação mínima. Revise os fundamentos e tente novamente quando estiver disponível.";
-        }
-
-        if ($("scoreValue")) {
-            $("scoreValue").textContent =
+        if (elements.progressFill) {
+            elements.progressFill.style.width =
                 `${percentage}%`;
         }
 
-        if ($("resultActions")) {
-            $("resultActions").innerHTML = "";
+        $$(".progress-step").forEach(step => {
+            const level = step.dataset.progressStep;
 
-            const button = document.createElement("button");
+            let complete = false;
 
-            button.type = "button";
-            button.className = "btn btn-primary";
-            button.textContent = "Voltar às avaliações";
+            if (level === "iniciante") {
+                complete = state.status.iniciante?.passed === true;
+            }
 
-            button.addEventListener(
-                "click",
-                backToSelection
-            );
+            if (level === "intermediario") {
+                complete = state.status.intermediario?.passed === true;
+            }
 
-            $("resultActions").appendChild(button);
-        }
+            if (level === "conduta") {
+                complete =
+                    state.status.conduta?.reviewStatus === "approved" &&
+                    state.status.conduta?.passed === true;
+            }
 
-        const key = state.currentLevel === "iniciante"
-            ? CONFIG.storage.inicianteResult
-            : CONFIG.storage.intermediarioResult;
+            if (level === "perfil") {
+                complete =
+                    state.status.perfil?.completed === true &&
+                    state.status.perfil?.passed === true;
+            }
 
-        saveLocal(key, {
-            percentage,
-            passed,
-            updatedAt: new Date().toISOString()
-        });
-
-        window.scrollTo({
-            top: $("testResult")?.offsetTop || 0,
-            behavior: "smooth"
+            step.classList.toggle("completed", complete);
+            step.classList.toggle("active", !complete);
         });
     }
 
+    // =====================================================
+    // ATUALIZAÇÃO DOS CARDS
+    // =====================================================
 
-    /* =====================================================
-       PERFIL TÉCNICO
-    ===================================================== */
-
-    async function startProfileTest() {
-        await refreshOfficialStatus();
-
-        const conductApproved =
-            state.status.conduta?.completed === true &&
-            state.status.conduta?.passed === true &&
-            state.status.conduta?.reviewStatus === "approved";
-
-        if (
-            state.status.intermediario?.passed !== true ||
-            !conductApproved
-        ) {
-            showMessage(
-                "O Perfil Técnico depende da aprovação no N1 e da revisão aprovada da etapa N2 de conduta."
-            );
+    function updateTestCards() {
+        if (!state.status) {
+            $$(".test-start").forEach(button => {
+                button.disabled = true;
+                button.textContent = "Verificando acesso...";
+            });
 
             return;
         }
 
-        try {
-            const result = await apiRequest(
-                CONFIG.api.start,
-                { level: "perfil" }
+        const beginnerPassed =
+            state.status.iniciante?.passed === true;
+
+        const intermediatePassed =
+            state.status.intermediario?.passed === true;
+
+        const conductStatus =
+            state.status.conduta?.reviewStatus || "not_started";
+
+        const conductApproved =
+            conductStatus === "approved" &&
+            state.status.conduta?.passed === true;
+
+        const profileCompleted =
+            state.status.perfil?.completed === true &&
+            state.status.perfil?.passed === true;
+
+        configureCard(
+            "iniciante",
+            true,
+            beginnerPassed,
+            beginnerPassed
+                ? "Etapa concluída"
+                : "Disponível"
+        );
+
+        configureCard(
+            "intermediario",
+            beginnerPassed,
+            intermediatePassed,
+            intermediatePassed
+                ? "Etapa concluída"
+                : beginnerPassed
+                    ? "Disponível"
+                    : "Conclua o N0 primeiro"
+        );
+
+        configureCard(
+            "conduta",
+            intermediatePassed,
+            conductApproved,
+            conductApproved
+                ? "Revisão aprovada"
+                : conductStatus === "pending"
+                    ? "Aguardando revisão"
+                    : intermediatePassed
+                        ? "Disponível"
+                        : "Conclua o N1 primeiro"
+        );
+
+        configureCard(
+            "perfil",
+            conductApproved,
+            profileCompleted,
+            profileCompleted
+                ? "Perfil concluído"
+                : conductApproved
+                    ? "Disponível"
+                    : "Aguardando aprovação do N2"
+        );
+    }
+
+    function configureCard(level, unlocked, completed, message) {
+        const button = $(
+            `.test-start[data-test="${level}"]`
+        );
+
+        const card = $(
+            `[data-level="${level}"]`
+        );
+
+        if (!button) {
+            return;
+        }
+
+        button.disabled = !unlocked || completed;
+
+        button.textContent = completed
+            ? "Concluído"
+            : unlocked
+                ? "Iniciar avaliação"
+                : "Bloqueado";
+
+        if (card) {
+            card.dataset.status = completed
+                ? "completed"
+                : unlocked
+                    ? "available"
+                    : "locked";
+
+            const statusElement = $(
+                ".test-status",
+                card
             );
 
-            if (!result.attemptId) {
-                throw new Error(
-                    "Não foi possível iniciar o Perfil Técnico."
-                );
+            if (statusElement) {
+                statusElement.textContent = message;
             }
-
-            state.currentLevel = "perfil";
-            state.attemptId = result.attemptId;
-            state.answers = Array(
-                PROFILE_QUESTIONS.length
-            ).fill(null);
-
-            setVisible(selectionSection, false);
-            setVisible($("testPanel"), false);
-            setVisible($("testResult"), false);
-            setVisible($("profileResult"), false);
-            setVisible($("profileTest"), true);
-
-            renderProfileQuestions();
-
-            window.scrollTo({
-                top: $("profileTest")?.offsetTop || 0,
-                behavior: "smooth"
-            });
-
-        } catch (error) {
-            showMessage(error.message);
         }
     }
 
+    // =====================================================
+    // CONTROLE DO NEXUS
+    // =====================================================
 
-    function renderProfileQuestions() {
-        const container = $("profileQuestions");
+    function updateNexusAccess(eligible) {
+        const button = elements.nexusButton;
 
-        if (!container) return;
+        if (button) {
+            button.setAttribute(
+                "aria-disabled",
+                eligible ? "false" : "true"
+            );
 
-        container.innerHTML = "";
+            button.classList.toggle(
+                "nexus-unlocked",
+                eligible
+            );
 
-        PROFILE_QUESTIONS.forEach((question, questionIndex) => {
-            const article = document.createElement("article");
+            button.classList.toggle(
+                "nexus-locked",
+                !eligible
+            );
 
-            article.className = "profile-question";
+            button.textContent = eligible
+                ? "Acessar NEXUS"
+                : "Acesso restrito";
 
-            const number = document.createElement("span");
+            if (!eligible) {
+                button.addEventListener(
+                    "click",
+                    preventUnauthorizedNavigation
+                );
+            }
+        }
 
-            number.className = "profile-question-number";
-            number.textContent =
-                `QUESTÃO ${String(questionIndex + 1).padStart(2, "0")}`;
+        if (elements.secretAccess) {
+            elements.secretAccess.textContent = eligible
+                ? "Requisitos das avaliações concluídos."
+                : "Conclua as etapas e aguarde a validação oficial.";
+        }
+    }
 
-            const title = document.createElement("h3");
+    function preventUnauthorizedNavigation(event) {
+        if (
+            !state.status ||
+            !(
+                state.status.iniciante?.passed &&
+                state.status.intermediario?.passed &&
+                state.status.conduta?.reviewStatus === "approved" &&
+                state.status.conduta?.passed &&
+                state.status.perfil?.completed &&
+                state.status.perfil?.passed
+            )
+        ) {
+            event.preventDefault();
+            event.stopPropagation();
 
-            title.textContent = question.question;
+            alert(
+                "O acesso ao NEXUS ainda não foi autorizado."
+            );
+        }
+    }
 
-            const options = document.createElement("div");
+    // =====================================================
+    // INICIAR AVALIAÇÃO
+    // =====================================================
 
-            options.className = "profile-options";
+    async function startKnowledgeTest(level) {
+        if (state.starting) {
+            return;
+        }
 
-            question.options.forEach((option, optionIndex) => {
+        const banks = {
+            iniciante: beginnerQuestions,
+            intermediario: intermediateQuestions,
+            conduta: conductQuestions
+        };
+
+        const bank = banks[level];
+
+        if (!bank) {
+            return;
+        }
+
+        state.starting = true;
+
+        try {
+            const data = await apiRequest(
+                CONFIG.endpoints.start,
+                { level }
+            );
+
+            state.currentLevel = level;
+            state.attemptId = data.attemptId;
+
+            state.currentQuestions = [...bank];
+
+            state.currentAnswers = Array(
+                bank.length
+            ).fill(null);
+
+            state.currentIndex = 0;
+            state.selectedAnswer = null;
+
+            state.examExpiresAt =
+                data.examExpiresAt
+                    ? new Date(data.examExpiresAt).getTime()
+                    : null;
+
+            hide(elements.selection);
+            hide(elements.result);
+            hide(elements.profilePanel);
+            hide(elements.profileResult);
+
+            show(elements.panel);
+
+            if (elements.currentLevel) {
+                const titles = {
+                    iniciante: "N0 — FUNDAMENTOS",
+                    intermediario: "N1 — COMPETÊNCIA TÉCNICA",
+                    conduta: "N2 — CONDUTA E RESPONSABILIDADE"
+                };
+
+                elements.currentLevel.textContent =
+                    titles[level];
+            }
+
+            if (level === "intermediario") {
+                show(elements.timer);
+                startTimer();
+            } else {
+                hide(elements.timer);
+            }
+
+            renderQuestion();
+
+        } catch (error) {
+            alert(error.message);
+            await refreshOfficialStatus();
+
+        } finally {
+            state.starting = false;
+        }
+    }
+
+    // =====================================================
+    // RENDERIZAR QUESTÃO
+    // =====================================================
+
+    function renderQuestion() {
+        const question =
+            state.currentQuestions[state.currentIndex];
+
+        if (!question) {
+            return;
+        }
+
+        state.selectedAnswer =
+            state.currentAnswers[state.currentIndex];
+
+        if (elements.questionCounter) {
+            elements.questionCounter.textContent =
+                `Questão ${state.currentIndex + 1} de ${state.currentQuestions.length}`;
+        }
+
+        if (elements.questionText) {
+            elements.questionText.textContent =
+                question.question;
+        }
+
+        if (elements.progressBar) {
+            const percentage =
+                ((state.currentIndex + 1) /
+                    state.currentQuestions.length) * 100;
+
+            elements.progressBar.style.width =
+                `${percentage}%`;
+        }
+
+        if (elements.answerOptions) {
+            elements.answerOptions.replaceChildren();
+
+            question.options.forEach((option, index) => {
                 const button = document.createElement("button");
 
                 button.type = "button";
-                button.className = "profile-option";
+                button.className = "answer-option";
                 button.textContent = option;
 
                 button.setAttribute(
                     "aria-pressed",
-                    "false"
+                    String(state.selectedAnswer === index)
                 );
 
+                if (state.selectedAnswer === index) {
+                    button.classList.add("selected");
+                }
+
                 button.addEventListener("click", () => {
-                    state.answers[questionIndex] = optionIndex;
-
-                    const siblings = options.querySelectorAll(
-                        ".profile-option"
-                    );
-
-                    siblings.forEach((sibling, index) => {
-                        const selected = index === optionIndex;
-
-                        sibling.classList.toggle(
-                            "selected",
-                            selected
-                        );
-
-                        sibling.setAttribute(
-                            "aria-pressed",
-                            String(selected)
-                        );
-                    });
+                    chooseAnswer(index);
                 });
 
-                options.appendChild(button);
+                elements.answerOptions.appendChild(button);
             });
+        }
 
-            article.appendChild(number);
-            article.appendChild(title);
-            article.appendChild(options);
+        hide(elements.answerFeedback);
 
-            container.appendChild(article);
-        });
+        if (elements.nextQuestion) {
+            elements.nextQuestion.disabled =
+                state.selectedAnswer === null;
+
+            elements.nextQuestion.textContent =
+                state.currentIndex ===
+                    state.currentQuestions.length - 1
+                    ? "Enviar avaliação"
+                    : "Próxima questão";
+        }
     }
 
+    // =====================================================
+    // SELECIONAR RESPOSTA
+    // =====================================================
 
-    /* =====================================================
-       ENVIAR PERFIL AO SERVIDOR
-    ===================================================== */
-
-    async function finishProfile() {
-        if (state.submitting) return;
+    function chooseAnswer(index) {
+        if (state.submitting) {
+            return;
+        }
 
         if (
-            state.answers.length !== PROFILE_QUESTIONS.length ||
-            state.answers.some((answer) => answer === null)
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index > 3
         ) {
-            showMessage(
-                "Responda todas as questões antes de finalizar seu perfil."
+            return;
+        }
+
+        state.selectedAnswer = index;
+
+        state.currentAnswers[state.currentIndex] =
+            index;
+
+        renderQuestion();
+    }
+
+    // =====================================================
+    // AVANÇAR QUESTÃO
+    // =====================================================
+
+    async function nextQuestion() {
+        if (
+            state.submitting ||
+            state.selectedAnswer === null
+        ) {
+            return;
+        }
+
+        if (
+            state.currentIndex <
+            state.currentQuestions.length - 1
+        ) {
+            state.currentIndex++;
+            renderQuestion();
+            return;
+        }
+
+        await submitKnowledgeTest(false);
+    }
+
+    // =====================================================
+    // CRONÔMETRO N1
+    // =====================================================
+
+    function startTimer() {
+        stopTimer();
+
+        if (!state.examExpiresAt) {
+            return;
+        }
+
+        function update() {
+            const remaining = Math.max(
+                0,
+                Math.ceil(
+                    (state.examExpiresAt - Date.now()) / 1000
+                )
+            );
+
+            if (elements.timerValue) {
+                elements.timerValue.textContent =
+                    formatTime(remaining);
+            }
+
+            if (remaining <= 0) {
+                stopTimer();
+
+                submitKnowledgeTest(true);
+            }
+        }
+
+        update();
+
+        state.timerInterval = setInterval(
+            update,
+            1000
+        );
+    }
+
+    // =====================================================
+    // ENVIAR AVALIAÇÃO
+    // =====================================================
+
+    async function submitKnowledgeTest(timeExpired) {
+        if (state.submitting) {
+            return;
+        }
+
+        state.submitting = true;
+        stopTimer();
+
+        if (elements.nextQuestion) {
+            elements.nextQuestion.disabled = true;
+            elements.nextQuestion.textContent =
+                "Enviando...";
+        }
+
+        try {
+            const data = await apiRequest(
+                CONFIG.endpoints.submit,
+                {
+                    level: state.currentLevel,
+                    attemptId: state.attemptId,
+                    answers: state.currentAnswers
+                }
+            );
+
+            showKnowledgeResult(
+                data,
+                state.currentLevel
+            );
+
+            await refreshOfficialStatus();
+
+        } catch (error) {
+            alert(error.message);
+
+            if (elements.nextQuestion) {
+                elements.nextQuestion.disabled = false;
+                elements.nextQuestion.textContent =
+                    "Tentar enviar novamente";
+            }
+
+            if (timeExpired) {
+                // O envio será tentado novamente quando
+                // o participante solicitar, caso a conexão
+                // tenha falhado.
+            }
+
+        } finally {
+            state.submitting = false;
+        }
+    }
+
+    // =====================================================
+    // RESULTADO N0 / N1 / N2
+    // =====================================================
+
+    function showKnowledgeResult(data, level) {
+        hide(elements.panel);
+        hide(elements.selection);
+
+        show(elements.result);
+
+        if (elements.resultActions) {
+            elements.resultActions.replaceChildren();
+        }
+
+        if (level === "conduta") {
+            setMessage(
+                elements.resultIcon,
+                "⌛"
+            );
+
+            setMessage(
+                elements.resultTitle,
+                "AVALIAÇÃO RECEBIDA"
+            );
+
+            setMessage(
+                elements.resultText,
+                "Suas respostas foram registradas. A equipe responsável realizará a revisão antes de liberar a próxima etapa."
+            );
+
+            setMessage(
+                elements.scoreValue,
+                "Em revisão"
             );
 
             return;
         }
 
-        if (!state.attemptId) {
-            showMessage(
-                "Não foi possível identificar sua tentativa."
+        const passed = data.attemptPassed === true;
+
+        setMessage(
+            elements.resultIcon,
+            passed ? "✓" : "!"
+        );
+
+        setMessage(
+            elements.resultTitle,
+            passed
+                ? "AVALIAÇÃO CONCLUÍDA"
+                : "AVALIAÇÃO NÃO APROVADA"
+        );
+
+        setMessage(
+            elements.resultText,
+            passed
+                ? "Você atingiu a pontuação mínima desta etapa."
+                : "Você ainda não atingiu a pontuação mínima. Revise os conteúdos e tente novamente após o intervalo obrigatório."
+        );
+
+        setMessage(
+            elements.scoreValue,
+            `${data.percentage ?? 0}%`
+        );
+
+        if (elements.resultActions) {
+            const backButton = document.createElement("button");
+
+            backButton.type = "button";
+            backButton.className = "test-start-button";
+            backButton.textContent = "Voltar às avaliações";
+
+            backButton.addEventListener(
+                "click",
+                showSelection
             );
 
+            elements.resultActions.appendChild(
+                backButton
+            );
+        }
+    }
+
+    // =====================================================
+    // PERFIL TÉCNICO
+    // =====================================================
+
+    async function startProfileTest() {
+        if (state.starting) {
+            return;
+        }
+
+        state.starting = true;
+
+        try {
+            const data = await apiRequest(
+                CONFIG.endpoints.start,
+                { level: "perfil" }
+            );
+
+            state.currentLevel = "perfil";
+            state.attemptId = data.attemptId;
+
+            state.currentQuestions = [...profileQuestions];
+
+            state.currentAnswers = Array(
+                profileQuestions.length
+            ).fill(null);
+
+            state.currentIndex = 0;
+
+            hide(elements.selection);
+            hide(elements.result);
+            hide(elements.panel);
+            hide(elements.profileResult);
+
+            show(elements.profilePanel);
+
+            renderProfileQuestions();
+
+        } catch (error) {
+            alert(error.message);
+            await refreshOfficialStatus();
+
+        } finally {
+            state.starting = false;
+        }
+    }
+
+    function renderProfileQuestions() {
+        if (!elements.profileQuestions) {
+            return;
+        }
+
+        elements.profileQuestions.replaceChildren();
+
+        profileQuestions.forEach((question, questionIndex) => {
+            const container = document.createElement("section");
+
+            container.className = "profile-question";
+
+            const title = document.createElement("h3");
+
+            title.textContent =
+                `${questionIndex + 1}. ${question.question}`;
+
+            container.appendChild(title);
+
+            question.options.forEach((option, optionIndex) => {
+                const label = document.createElement("label");
+
+                label.className = "profile-option";
+
+                const input = document.createElement("input");
+
+                input.type = "radio";
+                input.name = `profile-question-${questionIndex}`;
+                input.value = String(optionIndex);
+
+                input.addEventListener("change", () => {
+                    state.currentAnswers[questionIndex] =
+                        optionIndex;
+
+                    updateProfileSubmitButton();
+                });
+
+                label.appendChild(input);
+
+                const text = document.createElement("span");
+
+                text.textContent = option;
+
+                label.appendChild(text);
+
+                container.appendChild(label);
+            });
+
+            elements.profileQuestions.appendChild(container);
+        });
+
+        updateProfileSubmitButton();
+    }
+
+    function updateProfileSubmitButton() {
+        if (!elements.finishProfile) {
+            return;
+        }
+
+        const complete = state.currentAnswers.every(
+            answer => Number.isInteger(answer)
+        );
+
+        elements.finishProfile.disabled = !complete;
+
+        elements.finishProfile.textContent = complete
+            ? "Concluir perfil"
+            : "Responda todas as questões";
+    }
+
+    async function submitProfile() {
+        if (state.submitting) {
+            return;
+        }
+
+        const complete = state.currentAnswers.every(
+            answer => Number.isInteger(answer)
+        );
+
+        if (!complete) {
+            alert("Responda todas as questões do perfil.");
             return;
         }
 
         state.submitting = true;
 
-        const button = $("finishProfile");
-
-        if (button) {
-            button.disabled = true;
-            button.textContent = "Enviando...";
+        if (elements.finishProfile) {
+            elements.finishProfile.disabled = true;
+            elements.finishProfile.textContent =
+                "Registrando...";
         }
 
         try {
-            const result = await apiRequest(
-                CONFIG.api.submit,
+            const data = await apiRequest(
+                CONFIG.endpoints.submit,
                 {
                     level: "perfil",
                     attemptId: state.attemptId,
-                    answers: [...state.answers],
-                    timedOut: false
+                    answers: state.currentAnswers
                 }
             );
 
-            state.attemptId = null;
-            state.submitting = false;
+            showProfileResult(data);
 
             await refreshOfficialStatus();
 
-            showProfileResult(result);
-
         } catch (error) {
+            alert(error.message);
+
+        } finally {
             state.submitting = false;
-
-            showMessage(error.message);
-
-            if (button) {
-                button.disabled = false;
-                button.textContent = "Finalizar perfil";
-            }
+            updateProfileSubmitButton();
         }
     }
 
-
-    /* =====================================================
-       RESULTADO DO PERFIL
-    ===================================================== */
-
-    function showProfileResult(result) {
-        setVisible($("profileTest"), false);
-        setVisible($("profileResult"), true);
+    function showProfileResult(data) {
+        hide(elements.profilePanel);
+        show(elements.profileResult);
 
         const profile =
-            PROFILE_DESCRIPTIONS[result.profile];
+            profileDescriptions[data.profile];
 
         if (!profile) {
-            showMessage(
-                "O servidor retornou um perfil desconhecido."
+            setMessage(
+                elements.profileTitle,
+                "PERFIL REGISTRADO"
+            );
+
+            setMessage(
+                elements.profileDescription,
+                "Seu perfil foi registrado. Consulte seu progresso oficial."
             );
 
             return;
         }
 
-        if ($("profileTitle")) {
-            $("profileTitle").textContent =
-                profile.title;
-        }
-
-        if ($("profileDescription")) {
-            $("profileDescription").textContent =
-                profile.description;
-        }
-
-        const secretAccess = $("secretAccess");
-
-        if (secretAccess) {
-            setVisible(
-                secretAccess,
-                state.status.nexusEligible === true
-            );
-        }
-
-        saveLocal(CONFIG.storage.perfilResult, {
-            profile: result.profile,
-            completed: true,
-            updatedAt: new Date().toISOString()
-        });
-
-        saveLocal(
-            CONFIG.storage.perfil,
-            true
+        setMessage(
+            elements.profileTitle,
+            profile.title
         );
 
-        window.scrollTo({
-            top: $("profileResult")?.offsetTop || 0,
-            behavior: "smooth"
-        });
+        setMessage(
+            elements.profileDescription,
+            profile.description
+        );
     }
 
+    // =====================================================
+    // EVENTOS
+    // =====================================================
 
-    /* =====================================================
-       NEXUS — VERIFICAÇÃO DE CLIQUE
-    ===================================================== */
+    $$(".test-start[data-test]").forEach(button => {
+        button.addEventListener("click", () => {
+            const level = button.dataset.test;
 
-    function handleNexusClick(event) {
-        if (state.status.nexusEligible !== true) {
-            event.preventDefault();
+            if (level === "perfil") {
+                startProfileTest();
+                return;
+            }
 
-            showMessage(
-                "Você ainda precisa concluir e obter aprovação em todas as etapas necessárias."
-            );
-
-            refreshOfficialStatus();
-        }
-    }
-
-
-    /* =====================================================
-       EVENTOS
-    ===================================================== */
-
-    function initEvents() {
-        document.querySelectorAll(
-            ".test-start-button[data-test]"
-        ).forEach((button) => {
-            button.addEventListener("click", () => {
-                const level = button.dataset.test;
-
-                if (level === "iniciante" || level === "intermediario") {
-                    startSelectedTest(level);
-                }
-
-                if (level === "perfil") {
-                    startProfileTest();
-                }
-            });
+            startKnowledgeTest(level);
         });
+    });
 
-        $("nextQuestion")?.addEventListener(
+    if (elements.nextQuestion) {
+        elements.nextQuestion.addEventListener(
             "click",
             nextQuestion
         );
+    }
 
-        $("backToTests")?.addEventListener(
+    if (elements.finishProfile) {
+        elements.finishProfile.addEventListener(
             "click",
-            backToSelection
-        );
-
-        $("finishProfile")?.addEventListener(
-            "click",
-            finishProfile
-        );
-
-        $("nexusCardButton")?.addEventListener(
-            "click",
-            handleNexusClick
+            submitProfile
         );
     }
 
-
-    /* =====================================================
-       INICIALIZAÇÃO
-    ===================================================== */
-
-    async function init() {
-        if (state.initialized) return;
-
-        state.initialized = true;
-
-        initEvents();
-
-        setVisible($("testPanel"), false);
-        setVisible($("testResult"), false);
-        setVisible($("profileTest"), false);
-        setVisible($("profileResult"), false);
-
-        setVisible(selectionSection, true);
-
-        updateNexusCard();
-
-        await refreshOfficialStatus();
-    }
-
-
-    /* =====================================================
-       INICIAR QUANDO O DOM ESTIVER PRONTO
-    ===================================================== */
-
-    if (document.readyState === "loading") {
-        document.addEventListener(
-            "DOMContentLoaded",
-            init,
-            { once: true }
+    if (elements.backButton) {
+        elements.backButton.addEventListener(
+            "click",
+            showSelection
         );
-    } else {
-        init();
     }
 
+    // =====================================================
+    // INICIALIZAÇÃO
+    // =====================================================
 
-    /* =====================================================
-       API PÚBLICA DE DIAGNÓSTICO
-       Não concede permissões.
-    ===================================================== */
+    async function initialize() {
+        hide(elements.panel);
+        hide(elements.result);
+        hide(elements.profilePanel);
+        hide(elements.profileResult);
 
-    window.CyberNexisTests = Object.freeze({
+        show(elements.selection);
+
+        try {
+            const authService = await getAuthService();
+
+            await authService.waitForAuthReady();
+
+            if (!authService.isLoggedIn()) {
+                updateNexusAccess(false);
+
+                setMessage(
+                    elements.progressText,
+                    "Entre na sua conta para consultar seu progresso."
+                );
+
+                updateTestCards();
+
+                return;
+            }
+
+            await refreshOfficialStatus();
+
+        } catch (error) {
+            console.error(
+                "[CYBER NEXIS] Falha na inicialização:",
+                error
+            );
+
+            updateNexusAccess(false);
+
+            setMessage(
+                elements.progressText,
+                "Não foi possível verificar seu progresso."
+            );
+        }
+    }
+
+    // =====================================================
+    // API PÚBLICA DA INTERFACE
+    // =====================================================
+
+    window.CyberNexisTests = {
         refreshStatus: refreshOfficialStatus,
-        backToSelection
-    });
+        backToSelection: showSelection
+    };
+
+    initialize();
 
 })();
